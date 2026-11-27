@@ -1,6 +1,19 @@
 from decimal import Decimal
 
+import pytest
+
 from app.repositories.contrato_repository import ContratoRepository
+
+
+@pytest.mark.parametrize("pesquisa", ["JRS Sistemas", "JRS"])
+def test_filtros_contratos_buscam_parceiro_e_vendedor_omie(pesquisa):
+    condicoes, params = ContratoRepository._filtros(pesquisa=pesquisa)
+    sql = "\n".join(condicoes)
+
+    assert "p.nome LIKE %s" in sql
+    assert "c.vendedor_nome LIKE %s" in sql
+    assert sql.count("%s") == len(params)
+    assert params[-2:] == [f"%{pesquisa}%", f"%{pesquisa}%"]
 
 
 def test_sql_agrupamento_adendos_soma_recorrencia():

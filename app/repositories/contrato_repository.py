@@ -790,10 +790,11 @@ class ContratoRepository(BaseRepository):
                     OR REGEXP_REPLACE(cli.cnpj, '[^0-9A-Za-z]', '') LIKE %s
                     OR exec.nome LIKE %s
                     OR p.nome LIKE %s
+                    OR c.vendedor_nome LIKE %s
                 )
                 """
             )
-            parametros.extend([termo, termo, termo, termo, termo, termo_cnpj, termo, termo])
+            parametros.extend([termo, termo, termo, termo, termo, termo_cnpj, termo, termo, termo])
 
         if status:
             condicoes.append("c.status = %s")
