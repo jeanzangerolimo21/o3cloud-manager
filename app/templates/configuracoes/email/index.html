@@ -2,6 +2,31 @@
 {% block content %}
 <div class="container-fluid">
     {% include "components/page_header.html" %}
+    <section class="card border-0 shadow-sm mb-3" aria-labelledby="clicksign-email-title">
+        <div class="card-body">
+            <h2 id="clicksign-email-title" class="h5">Clicksign</h2>
+            {% if pode_editar('servicos_email') %}
+            <form method="post" action="{{ url_for('configuracoes.email_index') }}">
+                <label class="form-label" for="clicksign-signer-email">E-mail do signatário da O3Cloud</label>
+                <div class="row g-2">
+                    <div class="col-sm-6 col-lg-4">
+                        <input type="email" class="form-control" id="clicksign-signer-email"
+                               name="clicksign_signer_email" value="{{ clicksign_signer_email }}"
+                               maxlength="254" aria-describedby="clicksign-email-help" required>
+                    </div>
+                    <div class="col-auto">
+                        <button class="btn btn-primary" type="submit">Salvar e-mail</button>
+                    </div>
+                </div>
+                <div id="clicksign-email-help" class="form-text">
+                    Este endereço recebe os convites de assinatura dos novos contratos enviados pelo Clicksign.
+                </div>
+            </form>
+            {% else %}
+            <p class="mb-0">E-mail do signatário da O3Cloud <strong>{{ clicksign_signer_email or '—' }}</strong></p>
+            {% endif %}
+        </div>
+    </section>
     <div class="alert alert-secondary"><i class="bi bi-shield-lock-fill"></i> Senhas SMTP e chave Brevo ficam criptografadas no banco. A ativação agora é independente por provedor e finalidade.</div>
     <div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0">
         <thead><tr><th>Serviço</th><th>Finalidade</th><th>Provedor</th><th>Remetente</th><th>Limite diário</th><th>Último teste</th><th class="text-end">Ações</th></tr></thead>

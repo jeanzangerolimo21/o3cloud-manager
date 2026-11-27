@@ -5,6 +5,22 @@ class EmailConfigRepository(BaseRepository):
     TABLE = "config_email_servicos"
 
     @classmethod
+    def buscar_email_signatario_clicksign(cls):
+        config = cls.fetch_one("SELECT email FROM config_email_clicksign WHERE id = 1")
+        return config["email"] if config else None
+
+    @classmethod
+    def salvar_email_signatario_clicksign(cls, email, usuario_email):
+        cls.execute(
+            """
+            INSERT INTO config_email_clicksign (id, email, updated_by)
+            VALUES (1, %s, %s)
+            ON DUPLICATE KEY UPDATE email = %s, updated_by = %s
+            """,
+            (email, usuario_email, email, usuario_email),
+        )
+
+    @classmethod
     def listar(cls):
         return cls.fetch_all(
             """

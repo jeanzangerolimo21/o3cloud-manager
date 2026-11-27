@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pytest
+
 from app.contratos.service import ContratoService
 
 
@@ -120,14 +122,21 @@ def setup_function():
     ReajusteFake.historicos = []
 
 
-def test_sincronizar_contrato_insere_outro_contrato_omie_do_mesmo_cliente():
+@pytest.fixture
+def sem_vinculos_comerciais():
+    return {"vendedores_omie": {}, "parceiros": {}, "executivos": {}}
+
+
+def test_sincronizar_contrato_insere_outro_contrato_omie_do_mesmo_cliente(sem_vinculos_comerciais):
     ContratoRepoFake.contrato_por_codigo[111] = {
         "id": 54,
         "cliente_id": 10,
         "codigo_externo": 111,
     }
 
-    resultado = ContratoService.sincronizar_contrato(_contrato_omie(codigo=222))
+    resultado = ContratoService.sincronizar_contrato(
+        _contrato_omie(codigo=222), vinculos_cache=sem_vinculos_comerciais
+    )
 
     assert resultado == {"status": "INSERT", "numero": "CTR-222"}
     assert not ContratoRepoFake.atualizados
@@ -137,14 +146,16 @@ def test_sincronizar_contrato_insere_outro_contrato_omie_do_mesmo_cliente():
     assert ReajusteFake.historicos[0][2] == "OMIE"
 
 
-def test_sincronizar_contrato_atualiza_apenas_o_mesmo_codigo_omie():
+def test_sincronizar_contrato_atualiza_apenas_o_mesmo_codigo_omie(sem_vinculos_comerciais):
     ContratoRepoFake.contrato_por_codigo[222] = {
         "id": 55,
         "cliente_id": 10,
         "codigo_externo": 222,
     }
 
-    resultado = ContratoService.sincronizar_contrato(_contrato_omie(codigo=222))
+    resultado = ContratoService.sincronizar_contrato(
+        _contrato_omie(codigo=222), vinculos_cache=sem_vinculos_comerciais
+    )
 
     assert resultado == {"status": "UPDATE", "numero": "CTR-222"}
     assert ContratoRepoFake.atualizados[0][0] == 55
@@ -193,19 +204,49 @@ def test_sincronizar_contrato_preenche_vinculos_comerciais_do_omie():
 
 def test_resolver_vinculo_vendedor_omie_por_prefixo_da_planilha():
     cache = {
-        "vendedores_omie": {
-            ContratoService._normalizar_nome_vinculo("JRS SISTEMAS"): "O3 CLOUD"
-        },
-        "parceiros": {
-            ContratoService._normalizar_nome_vinculo("O3 CLOUD"): {"id": 7}
-        },
+        "vendedores_omie": {"VR BELO HORIZONTE": "VR SOFTWARE BELO HORIZONTE"},
+        "parceiros": {"VR SOFTWARE BELO HORIZONTE": {"id": 7}},
         "executivos": {},
     }
 
-    vinculos = ContratoService._resolver_vinculos_comerciais_omie("JRS", None, cache)
+    vinculos = ContratoService._resolver_vinculos_comerciais_omie("VR Belo", None, cache)
 
     assert vinculos["parceiro_id"] == 7
     assert vinculos["executivo_id"] is None
+
+
+def test_sincronizar_contrato_preserva_vendedor_omie_quando_planilha_aponta_para_o3cloud():
+    ContratoRepoFake.contrato_por_codigo[222] = {"id": 55, "vendedor_nome": "O3Cloud"}
+    contrato = _contrato_omie(numero="2026/00221")
+    contrato["infAdic"]["nCodVend"] = 12
+    cache = {
+        "vendedores_omie": {"JRS SISTEMAS": "O3 CLOUD"},
+        "parceiros": {"O3 CLOUD": {"id": 7}},
+        "executivos": {},
+    }
+
+    resultado = ContratoService.sincronizar_contrato(
+        contrato, vendedores_cache={12: "JRS Sistemas"}, vinculos_cache=cache
+    )
+
+    assert resultado == {"status": "UPDATE", "numero": "2026/00221"}
+    assert ContratoRepoFake.atualizados[0][1]["vendedor_nome"] == "JRS Sistemas"
+    assert ContratoRepoFake.atualizados[0][1]["parceiro_id"] is None
+
+    cache["parceiros"]["JRS SISTEMAS"] = {"id": 8}
+    assert ContratoService._resolver_vinculos_comerciais_omie("JRS Sistemas", None, cache)["parceiro_id"] == 8
+    assert ContratoService._resolver_vinculos_comerciais_omie("O3 Cloud", None, cache)["parceiro_id"] == 7
+
+
+def test_sincronizar_contrato_sem_vendedor_omie_deixa_nome_em_branco():
+    ContratoRepoFake.contrato_por_codigo[222] = {"id": 55, "vendedor_nome": "O3Cloud"}
+    cache = {"vendedores_omie": {}, "parceiros": {"O3 CLOUD": {"id": 7}}, "executivos": {}}
+
+    ContratoService.sincronizar_contrato(_contrato_omie(), vinculos_cache=cache)
+
+    dados = ContratoRepoFake.atualizados[0][1]
+    assert dados["vendedor_nome"] is None
+    assert dados["parceiro_id"] is None
 
 
 def test_email_adendo_usuarios_nao_expoe_valor_recorrente(monkeypatch):

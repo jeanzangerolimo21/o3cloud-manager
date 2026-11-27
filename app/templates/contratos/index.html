@@ -111,7 +111,11 @@
                                 <div class="mt-2 text-muted small">
                                     <span class="me-3">{{ contrato.cliente_cnpj|cnpj_br if contrato.cliente_cnpj else 'CNPJ nao informado' }}</span>
                                     <span class="me-3">Executivo: {{ contrato.executivo_nome or 'Nao informado' }}</span>
-                                    <span>Parceiro: {{ contrato.parceiro_nome or 'Sem parceiro' }}</span>
+                                    {% if contrato.origem == 'OMIE' %}
+                                        <span>Vendedor Omie: {{ contrato.vendedor_nome or '' }}</span>
+                                    {% else %}
+                                        <span>Parceiro: {{ contrato.parceiro_nome or 'Sem parceiro' }}</span>
+                                    {% endif %}
                                 </div>
                                 <div class="mt-2 small">
                                     <span class="me-3">Fechamento: {{ contrato.data_fechamento|date_br if contrato.data_fechamento else '-' }}</span>

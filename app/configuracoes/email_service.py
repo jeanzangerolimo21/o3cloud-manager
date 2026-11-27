@@ -1,3 +1,5 @@
+import os
+import re
 import smtplib
 from email.message import EmailMessage
 from app.implantacao.cofre_senhas_service import CofreSenhaService
@@ -13,6 +15,22 @@ FINALIDADES_EMAIL = {
 
 class EmailConfigService:
     repository = EmailConfigRepository
+
+    @classmethod
+    def email_signatario_clicksign(cls):
+        return cls.repository.buscar_email_signatario_clicksign() or os.getenv(
+            "CLICKSIGN_O3_SIGNER_EMAIL", "jean@o3cloud.com.br"
+        )
+
+    @classmethod
+    def salvar_email_signatario_clicksign(cls, email, usuario_email):
+        email = (email or "").strip()
+        if len(email) > 254 or not re.fullmatch(
+            r"[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~\-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+",
+            email,
+        ):
+            raise ValueError("Informe um e-mail válido para o signatário da O3Cloud no Clicksign.")
+        cls.repository.salvar_email_signatario_clicksign(email, usuario_email)
 
     @classmethod
     def listar(cls):

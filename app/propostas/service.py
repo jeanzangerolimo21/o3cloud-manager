@@ -19,6 +19,7 @@ from app.catalogo.precos.repository import PrecoCatalogoRepository
 from app.catalogo.recursos.repository import ProdutoRecursoRepository
 from app.catalogo.produtos.service import ProdutoService
 from app.clientes.service import ClienteService
+from app.configuracoes.email_service import EmailConfigService
 from app.financeiro.inadimplencias_service import InadimplenciaService
 from app.contatos.service import ContatoService
 from app.core.storage import StorageService
@@ -653,7 +654,7 @@ class PropostaService:
     def _signatario_o3cloud_clicksign():
         return {
             "name": os.getenv("CLICKSIGN_O3_SIGNER_NAME", "Jean Pierri de Carvalho Zangerolimo"),
-            "email": os.getenv("CLICKSIGN_O3_SIGNER_EMAIL", "jean@o3cloud.com.br"),
+            "email": EmailConfigService.email_signatario_clicksign(),
             "phone_number": os.getenv("CLICKSIGN_O3_SIGNER_PHONE", ""),
             "documentation": os.getenv("CLICKSIGN_O3_SIGNER_DOCUMENTATION", ""),
         }

@@ -184,8 +184,12 @@ class ContratoService:
                 if chave_mapa.startswith(f"{vendedor_chave} "):
                     parceiro_nome = nome_mapa
                     break
+        parceiro_chave = cls._normalizar_nome_vinculo(parceiro_nome)
+        nomes_o3cloud = {"O3 CLOUD", "O3CLOUD"}
+        if parceiro_chave in nomes_o3cloud and vendedor_chave not in nomes_o3cloud:
+            parceiro_chave = ""
         parceiro = cache["parceiros"].get(
-            cls._normalizar_nome_vinculo(parceiro_nome or vendedor_nome)
+            parceiro_chave or vendedor_chave
         )
         executivo = cache["executivos"].get(
             cls._normalizar_nome_vinculo(projeto_nome)

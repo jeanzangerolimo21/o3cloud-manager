@@ -448,13 +448,25 @@ def auditoria():
     )
 
 
-@configuracoes_bp.route("/email")
+@configuracoes_bp.route("/email", methods=["GET", "POST"])
 def email_index():
+    if request.method == "POST":
+        try:
+            EmailConfigService.salvar_email_signatario_clicksign(
+                request.form.get("clicksign_signer_email"), _email_usuario_logado()
+            )
+        except ValueError as erro:
+            flash(str(erro), "danger")
+        else:
+            flash("E-mail do signatário da O3Cloud no Clicksign atualizado.", "success")
+        return redirect(url_for("configuracoes.email_index"))
+
     return render_template(
         "configuracoes/email/index.html",
         configuracoes=EmailConfigService.listar(),
+        clicksign_signer_email=EmailConfigService.email_signatario_clicksign(),
         page_title="Serviços de Email",
-        page_description="Conta SMTP usada pelos avisos automáticos do sistema.",
+        page_description="Serviços de envio e e-mail de assinatura da O3Cloud no Clicksign.",
         page_icon="bi-envelope-gear-fill",
         page_button_text="Novo Serviço",
         page_button_icon="bi-plus-circle",

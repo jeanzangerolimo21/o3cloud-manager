@@ -88,7 +88,7 @@
             <hr>
             <h5>Informações Comerciais</h5>
             <div class="row g-4">
-                <div class="col-md-3"><strong>Vendedor OMIE</strong><br>{{ contrato.vendedor_nome or contrato.codigo_vendedor or '-' }}</div>
+                <div class="col-md-3"><strong>Vendedor OMIE</strong><br>{{ contrato.vendedor_nome or '' }}</div>
                 <div class="col-md-3"><strong>Projeto OMIE</strong><br>{{ contrato.projeto_nome or contrato.codigo_projeto or '-' }}</div>
                 <div class="col-md-2"><strong>Valor Bruto</strong><br>{{ contrato.valor_servicos_bruto|moeda if contrato.valor_servicos_bruto is not none else '-' }}</div>
                 <div class="col-md-2"><strong>Descontos</strong><br>{{ contrato.valor_descontos|moeda if contrato.valor_descontos is not none else '-' }}</div>
