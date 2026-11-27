@@ -56,7 +56,14 @@
                 <div class="col-md-3"><strong>Setup + Projeto</strong><br>{{ ((contrato.valor_setup or 0) + (contrato.valor_projeto or 0))|moeda }}</div>
                 <div class="col-md-3"><strong>Usuarios</strong><br>{{ contrato.quantidade_usuarios or '-' }}</div>
                 <div class="col-md-3"><strong>Executivo</strong><br>{{ contrato.executivo_nome or 'Nao informado' }}</div>
-                <div class="col-md-3"><strong>Parceiro</strong><br>{{ contrato.parceiro_nome or 'Sem parceiro' }}</div>
+                <div class="col-md-3">
+                    <strong>Parceiro</strong><br>
+                    {% if contrato.origem == 'OMIE' %}
+                        {{ contrato.vendedor_nome or '' }}
+                    {% else %}
+                        {{ contrato.parceiro_nome or 'Sem parceiro' }}
+                    {% endif %}
+                </div>
                 <div class="col-md-3"><strong>Representante Legal</strong><br>{{ contrato.contato_nome or '-' }}</div>
                 <div class="col-md-3"><strong>E-mail</strong><br>{{ contrato.contato_email or contrato.cliente_email or '-' }}</div>
             </div>
