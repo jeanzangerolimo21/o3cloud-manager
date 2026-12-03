@@ -1,0 +1,49 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = terminal.hostname %}
+    {% set page_description = terminal.cliente_nome ~ ' · Terminal O3Cloud Central' %}
+    {% set page_icon = "bi-pc-display" %}
+    {% include "components/page_header.html" %}
+
+    {% if terminal.revogado_at %}
+    <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <span><i class="bi bi-slash-circle"></i> Terminal revogado em {{ terminal.revogado_at|datetime_br }}. A credencial foi invalidada e as concessões removidas.</span>
+        {% if pode_excluir_o3central() %}<form method="POST" action="{{ url_for('o3central.excluir_terminal_revogado', terminal_id=terminal.id) }}" onsubmit="return confirm('Excluir permanentemente este terminal e seu histórico de concessões?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger" type="submit">Excluir terminal</button></form>{% endif %}
+    </div>
+    {% elif pode_editar_o3central_terminais() %}
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <span>Revogar interrompe imediatamente a comunicação e os acessos deste terminal.</span>
+        <form method="POST" action="{{ url_for('o3central.revogar_terminal', terminal_id=terminal.id) }}" onsubmit="return confirm('Revogar este terminal? Ele perderá imediatamente o acesso a todos os serviços.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-danger" type="submit"><i class="bi bi-slash-circle"></i> Revogar terminal</button></form>
+    </div>
+    {% endif %}
+    <div class="row g-4">
+        <div class="col-lg-5"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h5>Identificação</h5><dl class="row mb-0">
+            <dt class="col-sm-5">Cliente</dt><dd class="col-sm-7">{{ terminal.cliente_nome }}</dd>
+            <dt class="col-sm-5">Gateway</dt><dd class="col-sm-7">{{ terminal.gateway_nome }}</dd>
+            <dt class="col-sm-5">IP local</dt><dd class="col-sm-7"><code>{{ terminal.local_ip or '-' }}</code></dd>
+            <dt class="col-sm-5">Sistema</dt><dd class="col-sm-7">{{ terminal.os or '-' }}</dd>
+            <dt class="col-sm-5">Agente</dt><dd class="col-sm-7">{{ terminal.agent_version or '-' }}</dd>
+            <dt class="col-sm-5">Estado</dt><dd class="col-sm-7"><span class="badge text-bg-{% if terminal.status_exibido == 'REVOGADO' %}danger{% elif terminal.status_exibido == 'ATIVO' %}success{% elif terminal.status_exibido == 'OFFLINE' %}warning{% else %}secondary{% endif %}">{{ terminal.status_exibido }}</span></dd>
+            <dt class="col-sm-5">Última comunicação</dt><dd class="col-sm-7">{{ terminal.last_seen_at|datetime_br if terminal.last_seen_at else 'Nunca' }}</dd>
+        </dl></div></div></div>
+        <div class="col-lg-7"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <h5>Serviços autorizados</h5>
+            {% if pode_editar_o3central_terminais() and not terminal.revogado_at %}
+            <form method="POST" action="{{ url_for('o3central.atualizar_concessoes_terminal', terminal_id=terminal.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% for servico in servicos_disponiveis %}<div class="form-check border rounded p-3 ps-5 mb-2">
+                    <input class="form-check-input" type="checkbox" name="servicos_ids" value="{{ servico.id }}" id="servico-{{ servico.id }}" {% if servico.id in servicos_selecionados %}checked{% endif %}>
+                    <label class="form-check-label w-100" for="servico-{{ servico.id }}"><strong>{{ servico.nome }}</strong><br><small class="text-muted">{{ servico.tipo }} · {{ servico.ip_destino }}:{{ servico.porta_destino }} → local {{ servico.porta_local }}</small></label>
+                </div>{% else %}<p class="text-muted">Este gateway não possui serviços ativos.</p>{% endfor %}
+                <button class="btn btn-primary mt-2" type="submit" onclick="return confirm('Confirmar a substituição das concessões deste terminal?')"><i class="bi bi-check-circle"></i> Salvar concessões</button>
+            </form>
+            {% else %}
+                {% for servico in terminal.servicos %}<div class="border rounded p-3 mb-2"><strong>{{ servico.nome }}</strong><br><small class="text-muted">{{ servico.tipo }} · {{ servico.ip_destino }}:{{ servico.porta_destino }} → local {{ servico.porta_local }}</small></div>{% else %}<p class="text-muted">Nenhum serviço autorizado.</p>{% endfor %}
+            {% endif %}
+        </div></div></div>
+    </div>
+    <div class="mt-3"><a class="btn btn-outline-secondary" href="{{ url_for('o3central.terminais') }}"><i class="bi bi-arrow-left"></i> Voltar</a></div>
+</div>
+{% endblock %}

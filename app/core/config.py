@@ -39,6 +39,18 @@ class Config:
     STORAGE_PATH = Path("/opt/o3cloud-manager/storage")
 
     COFRE_SENHAS_KEY = os.getenv("COFRE_SENHAS_KEY")
+    O3CENTRAL_PKI_PATH = Path(os.getenv(
+        "O3CENTRAL_PKI_PATH", "/opt/o3cloud-manager/storage/o3central/pki"
+    ))
+    O3CENTRAL_ARTIFACT_PATH = Path(os.getenv(
+        "O3CENTRAL_ARTIFACT_PATH", "/opt/o3cloud-manager/storage/o3central/artifacts"
+    ))
+    O3CENTRAL_MANAGER_CA_PATH = Path(os.environ["O3CENTRAL_MANAGER_CA_PATH"]) if os.getenv("O3CENTRAL_MANAGER_CA_PATH") else None
+    O3CENTRAL_IDEMPOTENCY_KEY = os.getenv("O3CENTRAL_IDEMPOTENCY_KEY")
+    O3CENTRAL_WINDOWS_BUILDER_ENABLED = os.getenv("O3CENTRAL_WINDOWS_BUILDER_ENABLED", "0") == "1"
+    O3CENTRAL_WINDOWS_AGENT_VERSION = os.getenv("O3CENTRAL_WINDOWS_AGENT_VERSION", "").strip()
+    O3CENTRAL_BUILD_ENCRYPTION_KEY = os.getenv("O3CENTRAL_BUILD_ENCRYPTION_KEY")
+    O3CENTRAL_BUILD_WORKER_TOKEN = os.getenv("O3CENTRAL_BUILD_WORKER_TOKEN")
 
     COFRE_SENHA_GERADOR_TAMANHO = int(os.getenv("COFRE_SENHA_GERADOR_TAMANHO", "20"))
     COFRE_SENHA_GERADOR_MAIUSCULAS = os.getenv("COFRE_SENHA_GERADOR_MAIUSCULAS", "1") != "0"

@@ -1,0 +1,66 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "Nova instalação O3Cloud Central" %}
+    {% set page_description = (gateway_fixo.cliente_nome ~ " · " ~ gateway_fixo.nome) if gateway_fixo else "Configure o acesso do agente e receba o instalador e o token nesta tela." %}
+    {% set page_icon = "bi-ticket-perforated" %}
+    {% include "components/page_header.html" %}
+    <div class="alert alert-info"><i class="bi bi-info-circle"></i> O instalador é genérico e pode ser reutilizado. Cada sistema selecionado recebe um ticket e token próprios, com validade e limite independentes.</div>
+    <div class="card border-0 shadow-sm"><div class="card-body"><form method="POST" class="row g-3">
+        {% if gateway_fixo %}
+        <input type="hidden" name="gateway_id" value="{{ gateway_fixo.id }}">
+        <input type="hidden" name="tipo" value="{{ tipo_fixo }}">
+        <div class="col-md-6"><label class="form-label">Gateway</label><div class="form-control bg-light">{{ gateway_fixo.cliente_nome }} · {{ gateway_fixo.nome }}</div></div>
+        {% else %}
+        <div class="col-md-6"><label class="form-label">Gateway *</label><select class="form-select" name="gateway_id" required onchange="window.location='{{ url_for('o3central.novo_ticket') }}?gateway_id='+this.value">
+            <option value="">Selecione</option>{% for gateway in gateways %}<option value="{{ gateway.id }}" {% if ticket_form.get('gateway_id')|string == gateway.id|string %}selected{% endif %}>{{ gateway.cliente_nome }} · {{ gateway.nome }}</option>{% endfor %}
+        </select><div class="form-text">Ao trocar o gateway, os serviços disponíveis serão recarregados.</div></div>
+        <div class="col-md-3"><label class="form-label">Tipo *</label><select class="form-select" id="ticket-type" name="tipo" required>{% for tipo in tipos %}<option value="{{ tipo }}" {% if ticket_form.get('tipo', 'AGENT_LINK') == tipo %}selected{% endif %}>{{ tipo }}</option>{% endfor %}</select></div>
+        {% endif %}
+        <div id="ticket-platform-field" class="col-12 {% if ticket_form.get('tipo', 'AGENT_LINK') != 'AGENT_LINK' %}d-none{% endif %}">
+            <label class="form-label">Sistemas operacionais *</label>
+            <div class="d-flex flex-wrap gap-3">
+                {% for plataforma in plataformas %}
+                <div class="form-check border rounded p-3 ps-5 {% if plataforma not in plataformas_disponiveis %}opacity-50{% endif %}">
+                    <input class="form-check-input" type="checkbox" id="platform-{{ plataforma|lower }}" name="plataformas" value="{{ plataforma }}"
+                           data-unavailable="{{ 'true' if plataforma not in plataformas_disponiveis else 'false' }}"
+                           {% if plataforma in plataformas_disponiveis %}{% if plataforma in ticket_form.getlist('plataformas') or (not ticket_form.getlist('plataformas') and ticket_form.get('plataforma') == plataforma) %}checked{% endif %}{% else %}disabled{% endif %}>
+                    <label class="form-check-label" for="platform-{{ plataforma|lower }}"><strong>{{ plataforma }}</strong>
+                        {% if plataforma not in plataformas_disponiveis %}<br><small class="text-muted">Instalador ainda não disponível</small>{% endif %}
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="col-md-6"><label class="form-label">Válido até *</label><input class="form-control" type="datetime-local" name="expires_at" required value="{{ ticket_form.get('expires_at', '') }}"></div>
+        <div class="col-md-3"><label class="form-label">Limite de instalações *</label><input class="form-control" type="number" min="1" max="100" name="max_instalacoes" required value="{{ ticket_form.get('max_instalacoes', '1') }}"></div>
+        <div id="ticket-services-field" class="col-12 {% if not gateway_fixo and ticket_form.get('tipo', 'AGENT_LINK') != 'AGENT_LINK' %}d-none{% endif %}"><label class="form-label">Serviços que o agente poderá acessar *</label><div class="row g-2">{% for servico in servicos %}<div class="col-md-6"><div class="form-check border rounded p-3 ps-5"><input class="form-check-input" type="checkbox" name="servicos_ids" value="{{ servico.id }}" id="ticket-servico-{{ servico.id }}" {% if servico.id|string in ticket_form.getlist('servicos_ids') %}checked{% endif %}><label class="form-check-label" for="ticket-servico-{{ servico.id }}"><strong>{{ servico.nome }}</strong><br><small class="text-muted">{{ servico.tipo }} · {{ servico.ip_destino }}:{{ servico.porta_destino }}</small></label></div></div>{% else %}<p class="text-muted">Este gateway ainda não possui serviços ativos.</p>{% endfor %}</div><div class="form-text">A mesma seleção de serviços será aplicada aos tickets de cada sistema operacional.</div></div>
+        <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit" onclick="return confirm('Criar a instalação? O token de cada sistema será exibido apenas uma vez.')"><i class="bi bi-shield-lock"></i> Criar instalação</button><a class="btn btn-outline-secondary" href="{{ url_for('o3central.detalhe_gateway', gateway_id=gateway_fixo.id) if gateway_fixo else url_for('o3central.tickets') }}">Voltar</a></div>
+    </form></div></div>
+</div>
+<script>
+(() => {
+    const typeSelect = document.getElementById('ticket-type');
+    const fixedType = document.querySelector('input[name="tipo"]');
+    const platformField = document.getElementById('ticket-platform-field');
+    const servicesField = document.getElementById('ticket-services-field');
+    const serviceInputs = servicesField ? servicesField.querySelectorAll('input[name="servicos_ids"]') : [];
+    const platforms = platformField.querySelectorAll('input[name="plataformas"]');
+    if (!platformField) return;
+
+    const updatePlatformVisibility = () => {
+        const isAgentLink = typeSelect ? typeSelect.value === 'AGENT_LINK' : fixedType.value === 'AGENT_LINK';
+        platformField.classList.toggle('d-none', !isAgentLink);
+        if (servicesField) servicesField.classList.toggle('d-none', !isAgentLink);
+        serviceInputs.forEach(service => { service.disabled = !isAgentLink; });
+        platforms.forEach(platform => {
+            platform.disabled = !isAgentLink || platform.dataset.unavailable === 'true';
+        });
+    };
+
+    typeSelect.addEventListener('change', updatePlatformVisibility);
+    updatePlatformVisibility();
+})();
+</script>
+{% endblock %}

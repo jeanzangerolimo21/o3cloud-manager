@@ -1,0 +1,70 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "Editar gateway" %}
+    {% set page_description = gateway.nome ~ " · " ~ gateway.cliente_nome %}
+    {% set page_icon = "bi-router" %}
+    {% include "components/page_header.html" %}
+
+    <div class="alert alert-warning">
+        O cliente não pode ser alterado porque serviços, tickets e terminais existentes estão vinculados a ele.
+        Alterações em serviços e redes serão aplicadas pelo gateway na próxima sincronização. Se mudar o endereço
+        de escuta, atualize também <code>listen_address</code> no pfSense e reinicie o serviço do gateway.
+    </div>
+
+    <div class="card border-0 shadow-sm"><div class="card-body">
+        <form method="POST" class="row g-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-6">
+                <label class="form-label">Nome do gateway *</label>
+                <input class="form-control" name="nome" required maxlength="150" value="{{ gateway.get('nome', '') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Cliente</label>
+                <input class="form-control" value="{{ gateway.get('cliente_nome', '') }}" disabled>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Ambiente</label>
+                <select class="form-select" name="ambiente_id">
+                    <option value="">Todos / não definido</option>
+                    {% for ambiente in ambientes %}
+                    <option value="{{ ambiente.id }}" {% if gateway.get('ambiente_id')|string == ambiente.id|string %}selected{% endif %}>{{ ambiente.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Endpoint público *</label>
+                <input class="form-control" name="endpoint_publico" required value="{{ gateway.get('endpoint_publico', '') }}" placeholder="acesso.exemplo.com.br:1264">
+                <div class="form-text">Endereço e porta alcançáveis pelos agentes Windows/Linux.</div>
+            </div>
+            <div class="col-12"><details {% if gateway.get('endpoint_publico') != gateway.get('endereco_escuta') %}open{% endif %}>
+                <summary class="text-primary">Configurar endereço de escuta diferente no pfSense (opcional)</summary>
+                <div class="row g-3 mt-1"><div class="col-md-6">
+                    <label class="form-label">Endereço de escuta</label>
+                    <input class="form-control" name="endereco_escuta" value="{{ '' if gateway.get('endpoint_publico') == gateway.get('endereco_escuta') else gateway.get('endereco_escuta', '') }}" placeholder="Deixe vazio para usar o endpoint público">
+                    <div class="form-text">Use apenas quando o pfSense escutar em outro IP/porta, por exemplo, devido a NAT. Se vazio, será igual ao endpoint público.</div>
+                </div></div>
+            </details></div>
+            <div class="col-md-6">
+                <label class="form-label">URL do portal HTTPS</label>
+                <input class="form-control" type="url" name="portal_url" value="{{ gateway.get('portal_url', '') }}" placeholder="https://acesso.exemplo.com.br:10443">
+            </div>
+            <div class="col-12">
+                <label class="form-label">Redes internas autorizadas *</label>
+                {% if gateway.get('redes') is string %}
+                    {% set redes_valor = gateway.get('redes') %}
+                {% else %}
+                    {% set redes_valor = gateway.get('redes', [])|map(attribute='cidr')|join(', ') %}
+                {% endif %}
+                <textarea class="form-control" name="redes" rows="3" required placeholder="10.20.0.0/16, 192.168.1.0/24">{{ redes_valor }}</textarea>
+                <div class="form-text">Separe as redes por vírgula ou coloque uma por linha. Máximo de 32 redes; redes /0 não são permitidas.</div>
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-check-circle"></i> Salvar gateway</button>
+                <a class="btn btn-outline-secondary" href="{{ url_for('o3central.detalhe_gateway', gateway_id=gateway.id) }}">Cancelar</a>
+            </div>
+        </form>
+    </div></div>
+</div>
+{% endblock %}

@@ -9,6 +9,7 @@
 | o3central_servicos | listar destinos e divergencias | criar, editar e inativar |
 | o3central_terminais | listar, detalhar e ver concessoes | alterar servicos permitidos |
 | o3central_instaladores | listar tickets sem token | gerar e revogar tickets/downloads |
+| o3central_configuracoes | ver parâmetros não secretos | alterar configurações e revelar segredos com auditoria |
 
 Rotacao de identidade, revogacao de gateway/terminal e exclusao logica exigem
 EDICAO mais um perfil autorizado a operacoes sensiveis: ADMIN ou OPERACOES.
@@ -38,6 +39,11 @@ L = LEITURA; E = EDICAO.
 - O usuario nao recebe token ja emitido, mesmo sendo ADMIN.
 - Comando de instalacao e revelado somente na criacao/rotacao autorizada.
 - Downloads administrativos geram evento de auditoria.
+- A tela de configurações fica em Configurações e exige a permissão
+  `o3central_configuracoes`; segredos só são enviados ao navegador após clicar
+  no ícone de olho, para usuários com nível EDICAO. A revelação é auditada.
+- Por padrão, somente perfis administrativos têm acesso. Conceda essa permissão
+  explicitamente a outros perfis que devam operar o worker.
 - POST sem CSRF e bloqueado antes do service.
 - APIs de maquina nao usam perfis de usuario; usam identidade propria e escopo
   fixo do gateway/terminal.

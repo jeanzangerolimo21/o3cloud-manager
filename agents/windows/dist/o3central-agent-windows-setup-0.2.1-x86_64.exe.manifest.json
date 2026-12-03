@@ -1,0 +1,15 @@
+﻿{
+    "name":  "o3central-agent-windows-setup",
+    "version":  "0.2.1",
+    "platform":  "windows",
+    "architecture":  "x86_64",
+    "format":  "exe",
+    "protocol_min":  1,
+    "protocol_max":  1,
+    "status":  "CANDIDATO",
+    "source_commit":  "unknown",
+    "original_name":  "o3central-agent-windows-setup-0.2.1-x86_64.exe",
+    "sha256":  "7629251a7ad7236d6d93cc9102c0cde06bd3fe05facb99ad3ac880147c15cb64",
+    "size_bytes":  2164950,
+    "built_at":  "2026-11-24T17:47:17.9238703Z"
+}

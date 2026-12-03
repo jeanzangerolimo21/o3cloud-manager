@@ -1,0 +1,64 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "Instaladores O3Cloud Central · Linux" %}
+    {% set page_description = "Pacotes de laboratório validados para enrollment de agentes Linux." %}
+    {% set page_icon = "bi-box-arrow-down" %}
+    {% include "components/page_header.html" %}
+
+    <div class="alert alert-info border-0 shadow-sm">
+        <i class="bi bi-info-circle"></i>
+        Este pacote serve de base. Ao criar um ticket Linux, o Manager prepara um instalador exclusivo com URL e token vinculados ao ticket.
+    </div>
+
+    {% if pode_editar_o3central_instaladores() %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white"><strong>Pacote Linux incluído nesta versão</strong></div>
+        <div class="card-body">
+            {% if pacote_distribuicao %}
+            <p class="mb-2">Versão <strong>{{ pacote_distribuicao.version }}</strong> · {{ pacote_distribuicao.size_bytes|filesizeformat }} · SHA-256 <code>{{ pacote_distribuicao.sha256 }}</code></p>
+            <p class="text-muted">Registre este pacote uma vez como candidato. Depois, gere um ticket AGENT_LINK para preparar o instalador personalizado.</p>
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="register_distribution">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-box-arrow-in-down"></i> Registrar pacote incluído como candidato</button>
+            </form>
+            {% else %}
+            <p class="text-muted mb-0">Não há pacote Linux incluído no projeto. Gere o pacote com o script de build e use o envio manual abaixo.</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white"><strong>Ou enviar outro pacote candidato</strong></div>
+        <div class="card-body">
+            <form method="POST" enctype="multipart/form-data" class="row g-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="col-md-9"><label class="form-label" for="artifact">Pacote Linux .tar.gz</label><input class="form-control" type="file" name="artifact" id="artifact" accept=".gz,application/gzip" required><div class="form-text">Limite: 100 MiB. O servidor valida o manifesto e os SHA-256 antes de armazenar.</div></div>
+                <div class="col-md-3 d-flex align-items-end"><button class="btn btn-outline-primary w-100" type="submit"><i class="bi bi-cloud-arrow-up"></i> Validar e armazenar</button></div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white"><strong>Pacotes disponíveis</strong></div>
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Versão</th><th>Arquitetura</th><th>Enviado em</th><th>Responsável</th><th>SHA-256</th><th></th></tr></thead>
+            <tbody>
+            {% for artifact in artifacts %}
+            <tr>
+                <td><strong>{{ artifact.version }}</strong><br><span class="badge text-bg-secondary">{{ artifact.status }}</span></td>
+                <td>{{ artifact.architecture }}</td>
+                <td>{{ artifact.uploaded_at }}</td>
+                <td>{{ artifact.uploaded_by }}</td>
+                <td><code class="small">{{ artifact.sha256 }}</code></td>
+                <td class="text-end">{% if pode_editar_o3central_instaladores() %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('o3central.baixar_artefato_linux', sha256=artifact.sha256) }}"><i class="bi bi-download"></i> Baixar</a>{% endif %}</td>
+            </tr>
+            {% else %}<tr><td colspan="6" class="text-center text-muted py-5">Nenhum pacote Linux candidato registrado ainda.</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+    <div class="mt-3 d-flex gap-2"><a class="btn btn-outline-secondary" href="{{ url_for('o3central.index') }}"><i class="bi bi-arrow-left"></i> O3Cloud Central</a><a class="btn btn-outline-secondary" href="{{ url_for('o3central.tickets') }}"><i class="bi bi-ticket-perforated"></i> Tickets de instalação</a></div>
+</div>
+{% endblock %}

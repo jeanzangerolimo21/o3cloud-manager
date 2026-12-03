@@ -1,0 +1,4 @@
+cryptography==50.0.2
+pywin32>=306,<312
+pystray>=0.19.5,<0.20
+Pillow>=10.4,<13

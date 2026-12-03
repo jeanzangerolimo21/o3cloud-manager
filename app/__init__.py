@@ -1,10 +1,10 @@
-from flask import Flask
+from flask import Flask, abort
 from app.core.filters import cnpj_br, date_br, datetime_br, moeda
 from app.core.config import Config
 from app.core.access_control import init_access_control
 from app.core.database import init_db
 from app.core.logging_config import init_request_logging
-from app.core.security import init_security
+from app.core.security import csrf, init_security
 from app.core.version import obter_versao_aplicacao
 from flask import Response
 from flask import request
@@ -116,12 +116,20 @@ def create_app():
     from app.administrativo.routes import administrativo_bp
     app.register_blueprint(administrativo_bp)
 
+    from app.o3central.routes import o3central_bp
+    app.register_blueprint(o3central_bp)
+    from app.o3central.api import o3central_api_bp
+    csrf.exempt(o3central_api_bp)
+    app.register_blueprint(o3central_api_bp)
+
     from app.relatorios.routes import relatorios_bp
     app.register_blueprint(relatorios_bp)
 
 
     @app.route("/storage/<path:filename>")
     def storage(filename):
+        if filename.replace("\\", "/").split("/", 1)[0] == "o3central":
+            abort(404)
 
         return send_from_directory(
             "/opt/o3cloud-manager/storage",

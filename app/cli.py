@@ -39,6 +39,57 @@ def init_cli(app):
     app.cli.add_command(operacao_alertas_enviar_command)
     app.cli.add_command(reajustes_processar_alertas_command)
     app.cli.add_command(proxmox_agendamentos_processar_command)
+    app.cli.add_command(o3central_pki_init_command)
+    app.cli.add_command(o3central_pki_status_command)
+    app.cli.add_command(o3central_jobs_command)
+
+
+@click.command("o3central-pki-init")
+@with_appcontext
+def o3central_pki_init_command():
+    """Inicializa a CA operacional do O3Central sem sobrescrever material existente."""
+    from flask import current_app
+    from app.o3central.pki_service import O3CentralPkiError, O3CentralPkiService
+    from app.o3central.settings_service import O3CentralSettingsError, O3CentralSettingsService
+
+    try:
+        O3CentralSettingsService.apply(current_app.config)
+        resultado = O3CentralPkiService.inicializar_ca(current_app.config["O3CENTRAL_PKI_PATH"])
+    except (O3CentralPkiError, O3CentralSettingsError) as erro:
+        raise click.ClickException(str(erro)) from erro
+    click.echo(f"CA O3Central criada. Fingerprint SHA-256: {resultado['fingerprint']}")
+
+
+@click.command("o3central-pki-status")
+@with_appcontext
+def o3central_pki_status_command():
+    """Valida existência, algoritmo, correspondência e validade da CA O3Central."""
+    from flask import current_app
+    from app.o3central.pki_service import O3CentralPkiError, O3CentralPkiService
+    from app.o3central.settings_service import O3CentralSettingsError, O3CentralSettingsService
+
+    try:
+        O3CentralSettingsService.apply(current_app.config)
+        _, certificado = O3CentralPkiService.carregar_ca(current_app.config["O3CENTRAL_PKI_PATH"])
+    except (O3CentralPkiError, O3CentralSettingsError) as erro:
+        raise click.ClickException(str(erro)) from erro
+    click.echo(f"CA O3Central válida até {certificado.not_valid_after_utc.isoformat()}.")
+
+
+@click.command("o3central-processar-jobs")
+@with_appcontext
+def o3central_jobs_command():
+    """Expira tickets, atualiza presença e remove controles temporários expirados."""
+    from app.o3central.service import O3CentralService
+    from flask import current_app
+    from app.o3central.settings_service import O3CentralSettingsError, O3CentralSettingsService
+
+    try:
+        O3CentralSettingsService.apply(current_app.config)
+    except O3CentralSettingsError as erro:
+        raise click.ClickException(str(erro)) from erro
+    resultado = O3CentralService.processar_jobs_operacionais()
+    click.echo("O3Central: " + ", ".join(f"{chave}={valor}" for chave, valor in resultado.items()))
 
 
 @click.command("relatorios-processar-jobs")
@@ -68,8 +119,6 @@ def sincronismos_processar_agendados_command(limite):
         return
     for resultado in resultados:
         click.echo(resultado)
-
-
 @click.command("sincronismos-executar-worker")
 @with_appcontext
 @click.option("--execucao-id", required=True, type=int, help="ID da execucao de sincronismo a processar.")

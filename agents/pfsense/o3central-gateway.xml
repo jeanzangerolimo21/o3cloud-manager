@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packagegui>
+  <name>O3CloudCentral</name>
+  <title>Services: O3Cloud Central Gateway</title>
+  <include_file>/usr/local/pkg/o3central-gateway.inc</include_file>
+  <menu>
+    <name>O3Cloud Central Gateway</name>
+    <section>Services</section>
+    <url>/o3central_gateway_status.php</url>
+    <tooltiptext>Estado do gateway O3Cloud Central</tooltiptext>
+  </menu>
+</packagegui>

@@ -37,3 +37,4 @@ backups/
 
 # Secrets
 .env
+storage/o3central/

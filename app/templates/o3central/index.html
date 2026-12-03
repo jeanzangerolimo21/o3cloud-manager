@@ -1,0 +1,88 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "O3Cloud Central" %}
+    {% set page_description = "Plano centralizado de acesso controlado aos serviços dos clientes." %}
+    {% set page_icon = "bi-shield-check" %}
+    {% set page_button_url = url_for('o3central.novo_gateway') if pode_editar_o3central_gateways() else None %}
+    {% set page_button_icon = "bi-plus-circle" %}
+    {% set page_button_text = "Novo Gateway" %}
+    {% include "components/page_header.html" %}
+
+    <div class="mb-3 d-flex gap-2 flex-wrap">{% if pode_editar_o3central_terminais() %}<a class="btn btn-outline-primary" href="{{ url_for('o3central.terminais') }}"><i class="bi bi-pc-display"></i> Terminais</a>{% endif %}{% if pode_editar_o3central_instaladores() %}<a class="btn btn-outline-primary" href="{{ url_for('o3central.tickets') }}"><i class="bi bi-ticket-perforated"></i> Tickets de instalação</a><a class="btn btn-outline-primary" href="{{ url_for('o3central.artefatos_pfsense') }}"><i class="bi bi-router"></i> Pacotes pfSense</a>{% endif %}</div>
+
+    <div class="alert alert-info border-0 shadow-sm">
+        <i class="bi bi-info-circle"></i>
+        Selecione um gateway e use Gerar agente para preparar tickets e instaladores específicos para Linux, Windows ou ambos.
+    </div>
+
+    <div class="row g-3 mb-4">
+        {% for label, valor, icone in [
+            ('Gateways', dashboard.gateways_total, 'bi-router'),
+            ('Ativos', dashboard.gateways_ativos, 'bi-check-circle'),
+            ('Offline', dashboard.gateways_offline, 'bi-exclamation-triangle'),
+            ('Serviços', dashboard.servicos_total, 'bi-hdd-network'),
+            ('Terminais', dashboard.terminais_total, 'bi-pc-display'),
+            ('Tickets ativos', dashboard.tickets_ativos, 'bi-ticket-perforated')
+        ] %}
+        <div class="col-6 col-lg-2">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <small class="text-muted"><i class="bi {{ icone }}"></i> {{ label }}</small>
+                <h4 class="mb-0 mt-2">{{ valor or 0 }}</h4>
+            </div></div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white"><strong>Gateways</strong></div>
+        <div class="card-body">
+            <form class="row g-2 mb-3" method="GET">
+                <div class="col-md-5">
+                    <select class="form-select" name="cliente_id">
+                        <option value="">Todos os clientes</option>
+                        {% for cliente in clientes %}
+                        <option value="{{ cliente.id }}" {% if filtros.cliente_id == cliente.id %}selected{% endif %}>{{ cliente.nome_fantasia }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" name="status">
+                        <option value="">Todos os status</option>
+                        {% for status in status_options %}
+                        <option value="{{ status }}" {% if filtros.status == status %}selected{% endif %}>{{ status|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3"><button class="btn btn-outline-primary w-100" type="submit"><i class="bi bi-filter"></i> Filtrar</button></div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Gateway</th><th>Cliente</th><th>Ambiente</th><th>Endpoint</th><th>Status</th><th>Recursos</th><th></th></tr></thead>
+                    <tbody>
+                    {% for gateway in gateways %}
+                    <tr>
+                        <td><strong>{{ gateway.nome }}</strong></td>
+                        <td>{{ gateway.cliente_nome }}</td>
+                        <td>{{ gateway.ambiente_nome or 'Todos/Não definido' }}</td>
+                        <td><code>{{ gateway.endpoint_publico }}</code></td>
+                        <td><span class="badge text-bg-{{ 'success' if gateway.status == 'ATIVO' else 'danger' if gateway.status in ('OFFLINE', 'ERRO') else 'secondary' }}">{{ gateway.status }}</span></td>
+                        <td><small>{{ gateway.redes_total }} redes · {{ gateway.servicos_total }} serviços · {{ gateway.terminais_total }} terminais</small></td>
+                        <td class="text-end"><div class="btn-group btn-group-sm">
+                            {% if pode_editar_o3central_instaladores() %}<a class="btn btn-primary" href="{{ url_for('o3central.novo_ticket', gateway_id=gateway.id, tipo='AGENT_LINK') }}"><i class="bi bi-download"></i> Gerar agente</a><a class="btn btn-outline-secondary" href="{{ url_for('o3central.novo_ticket', gateway_id=gateway.id, tipo='GATEWAY') }}"><i class="bi bi-router"></i> Ticket pfSense</a>{% endif %}
+                            <a class="btn btn-outline-primary" href="{{ url_for('o3central.detalhe_gateway', gateway_id=gateway.id) }}">Detalhes</a>
+                            {% if gateway.status != 'REVOGADO' and pode_editar_o3central_gateways() %}<a class="btn btn-outline-secondary" href="{{ url_for('o3central.editar_gateway', gateway_id=gateway.id) }}"><i class="bi bi-pencil-square"></i> Editar</a>{% endif %}
+                        </div></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">Nenhum gateway cadastrado.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

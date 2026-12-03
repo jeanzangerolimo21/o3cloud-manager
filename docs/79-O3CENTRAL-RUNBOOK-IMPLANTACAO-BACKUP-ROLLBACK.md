@@ -33,6 +33,8 @@ da implementacao e ensaiados em homologacao.
 - login e 2FA;
 - sidebar e controle de acesso;
 - dashboard O3Central vazio/saudavel;
+- tela Configurações > O3Cloud Central acessível apenas a perfis autorizados;
+- segredos ocultos no HTML, revelação auditada e arquivo de configuração criptografado;
 - criar gateway de laboratorio;
 - validar cliente/ambiente/VM;
 - criar e inativar servico de teste;
@@ -53,6 +55,16 @@ Incluir:
 
 Backup contendo PKI deve ser criptografado, ter acesso restrito, retencao
 definida e copia externa. Testar restauracao periodicamente em rede isolada.
+
+As chaves configuradas pela tela ficam em `storage/o3central/runtime-settings.enc`,
+criptografadas com uma chave derivada da `SECRET_KEY` do Manager. O endpoint
+genérico `/storage/` não serve o diretório `o3central`; artefatos são baixados
+pelas rotas autenticadas do módulo. Preserve a `SECRET_KEY` estável para que o
+Manager continue lendo esse arquivo após atualizações.
+
+Ambientes de homologação e produção devem ter workers Windows separados, cada
+um com URL, token e chave de build próprios. Ao trocar o token na tela, atualize
+o `worker.json` do ambiente correspondente e reinicie somente esse worker.
 
 ## Criterios de rollback
 

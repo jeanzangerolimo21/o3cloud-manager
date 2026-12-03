@@ -58,6 +58,10 @@ def clear_request_id(token):
     _request_id.reset(token)
 
 
+def get_request_id():
+    return _request_id.get()
+
+
 def configure_logging():
     global _configured
     if _configured:

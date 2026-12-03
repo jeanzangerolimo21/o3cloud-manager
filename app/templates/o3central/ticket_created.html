@@ -1,0 +1,102 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "Instalação preparada" %}
+    {% set page_description = cards[0].ticket.gateway_nome ~ " · instalação vinculada ao ticket" %}
+    {% set page_icon = "bi-shield-check" %}
+    {% include "components/page_header.html" %}
+    {% if cards|selectattr('token')|list %}<div class="alert alert-warning" data-persistent="true"><strong><i class="bi bi-exclamation-triangle"></i> Os tokens aparecem somente nesta página.</strong> Copie cada token para o respectivo sistema; eles não poderão ser recuperados depois.</div>{% endif %}
+    {% for card in cards %}
+    {% set ticket = card.ticket %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <strong>{{ ticket.plataforma or ticket.tipo }} · {{ ticket.gateway_nome }}</strong>
+            <span class="badge text-bg-primary">{{ ticket.tipo }}</span>
+        </div>
+        <div class="card-body">
+            <dl class="row">
+                <dt class="col-sm-3">Identificador</dt><dd class="col-sm-9"><code>{{ ticket.uuid }}</code></dd>
+                <dt class="col-sm-3">Validade</dt><dd class="col-sm-9">{{ ticket.expires_at|datetime_br }}</dd>
+                <dt class="col-sm-3">Limite de instalações</dt><dd class="col-sm-9">{{ ticket.max_instalacoes }}</dd>
+            </dl>
+            {% if card.token %}<label class="form-label fw-semibold" for="token-criado-{{ loop.index }}">Token de enrollment</label>
+            <div class="input-group"><input id="token-criado-{{ loop.index }}" class="form-control font-monospace" type="password" readonly value="{{ card.token }}" autocomplete="off"><button class="btn btn-outline-secondary" type="button" onclick="const campo=document.getElementById('token-criado-{{ loop.index }}'); campo.type=campo.type==='password'?'text':'password'">Exibir</button><button class="btn btn-outline-primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('token-criado-{{ loop.index }}').value)"><i class="bi bi-clipboard"></i> Copiar</button></div>{% endif %}
+        </div>
+        {% if ticket.tipo == 'AGENT_LINK' and ticket.plataforma == 'LINUX' %}
+        <div class="card-body border-top">
+            {% if card.instalador_linux %}
+            <p>Instalador Linux personalizado versão <strong>{{ card.instalador_linux.version }}</strong> · SHA-256 <code>{{ card.instalador_linux.sha256 }}</code></p>
+            <p>A URL do Manager e o ticket estão configurados neste pacote. O token não será exibido nesta página.</p>
+            <a class="btn btn-outline-primary mb-3" href="{{ url_for('o3central.baixar_instalador_linux_ticket', ticket_id=ticket.id) }}"><i class="bi bi-download"></i> Baixar instalador Linux deste ticket</a>
+            <ol class="mb-0">
+                <li>Confira o SHA-256 e extraia o pacote em uma pasta.</li>
+                <li>Execute <code>sudo ./install.sh</code>. O instalador fará o enrollment automaticamente.</li>
+            </ol>
+            {% elif card.build_error_linux %}<div class="alert alert-danger mb-0">{{ card.build_error_linux }}</div>
+            {% else %}<div class="alert alert-warning mb-0">Não foi possível preparar o instalador Linux deste ticket.</div>{% endif %}
+        </div>
+        {% elif ticket.tipo == 'AGENT_LINK' and ticket.plataforma == 'WINDOWS' %}
+        <div class="card-body border-top">
+            {% if card.build_error %}<div class="alert alert-danger mb-0">{{ card.build_error }}</div>
+            {% elif card.build_job %}
+            <p>O Manager está preparando um instalador Windows exclusivo para este ticket (versão {{ card.build_job.version }}). O token e a URL serão configurados automaticamente.</p>
+            <div class="d-flex align-items-center gap-3" data-build-status data-status-url="{{ url_for('o3central.status_build_windows', ticket_id=ticket.id) }}">
+                <span class="badge text-bg-secondary build-status-label">Na fila</span>
+                <span class="small text-muted build-status-message">Aguardando o worker Windows.</span>
+                <a class="btn btn-primary btn-sm d-none build-download" href="{{ url_for('o3central.baixar_instalador_windows_ticket', ticket_id=ticket.id) }}"><i class="bi bi-download"></i> Baixar instalador personalizado</a>
+            </div>
+            {% elif card.instalador_windows %}
+            <p>Instalador genérico versão <strong>{{ card.instalador_windows.version }}</strong> · SHA-256 <code>{{ card.instalador_windows.sha256 }}</code></p>
+            <a class="btn btn-outline-primary mb-3" href="{{ url_for('o3central.baixar_artefato_windows', sha256=card.instalador_windows.sha256) }}"><i class="bi bi-download"></i> Baixar instalador Windows (.exe)</a>
+            <p>URL do Manager para informar no assistente: <code>{{ config.get('PUBLIC_BASE_URL', '').rstrip('/') }}</code></p>
+            <p class="small text-muted">Requer Windows x64. O assistente solicitará elevação de administrador; Python 3.12 x64 é instalado pelo winget quando disponível. O computador precisa acessar a internet para instalar a dependência Python.</p>
+            <ol class="mb-0">
+                <li>Confira o SHA-256 usando <code>Get-FileHash .\{{ card.instalador_windows.original_name }} -Algorithm SHA256</code>.</li>
+                <li>Execute o arquivo baixado. O assistente solicitará a URL HTTPS do Manager.</li>
+                <li>Durante o enrollment, informe o token acima quando solicitado.</li>
+            </ol>
+            <div class="alert alert-warning mt-3 mb-0">Este instalador ainda não possui Authenticode e é somente candidato de desenvolvimento/homologação. A tarefa agendada roda como SYSTEM; confira o log em C:\ProgramData\O3Cloud Central\agent.log.</div>
+            {% else %}<div class="alert alert-warning mb-0">Não foi possível localizar um instalador Windows candidato.</div>{% endif %}
+        </div>
+        {% elif ticket.tipo in ('GATEWAY', 'GATEWAY_UPDATE', 'GATEWAY_REINSTALL') %}
+        <div class="card-body border-top">
+            {% if card.instalacao_pfsense %}
+            <div class="alert alert-warning">Execute o comando somente no pfSense correto. Ele inclui o ticket, verifica TLS e confere o SHA-256 do pacote.</div>
+            <label class="form-label" for="pfsense-command-{{ loop.index }}">Comando para Shell ou Diagnostics → Command Prompt</label>
+            <textarea id="pfsense-command-{{ loop.index }}" class="form-control font-monospace" rows="8" readonly>{{ card.instalacao_pfsense }}</textarea>
+            <button class="btn btn-outline-primary mt-2" type="button" onclick="navigator.clipboard.writeText(document.getElementById('pfsense-command-{{ loop.index }}').value)"><i class="bi bi-clipboard"></i> Copiar comando</button>
+            {% elif card.erro_instalacao %}
+            <div class="alert alert-warning mb-0">Não foi possível gerar o comando pfSense: {{ card.erro_instalacao }}</div>
+            {% else %}
+            <div class="alert alert-info mb-0">Registre o pacote pfSense candidato na área de instaladores para gerar o comando.</div>
+            {% endif %}
+        </div>
+        {% endif %}
+        <div class="card-footer bg-white"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('o3central.detalhe_ticket', ticket_id=ticket.id) }}">Abrir detalhes do ticket</a></div>
+    </div>
+    {% endfor %}
+    <div class="d-flex gap-2"><a class="btn btn-primary" href="{{ url_for('o3central.novo_ticket', gateway_id=cards[0].ticket.gateway_id, tipo=cards[0].ticket.tipo) }}">Preparar outra instalação</a><a class="btn btn-outline-secondary" href="{{ url_for('o3central.tickets') }}">Ver tickets</a></div>
+</div>
+<script>
+document.querySelectorAll('[data-build-status]').forEach(async (box) => {
+  const label = box.querySelector('.build-status-label');
+  const message = box.querySelector('.build-status-message');
+  const download = box.querySelector('.build-download');
+  const names = {PENDENTE:'Na fila', EM_BUILD:'Compilando', PRONTO:'Pronto', FALHA:'Falhou', CANCELADO:'Cancelado'};
+  for (let attempt = 0; attempt < 120; attempt++) {
+    try {
+      const response = await fetch(box.dataset.statusUrl, {credentials:'same-origin', cache:'no-store'});
+      if (!response.ok) throw new Error('status');
+      const result = await response.json();
+      label.textContent = names[result.status] || result.status;
+      label.className = 'badge build-status-label ' + (result.status === 'PRONTO' ? 'text-bg-success' : ['FALHA','CANCELADO'].includes(result.status) ? 'text-bg-danger' : 'text-bg-secondary');
+      if (result.status === 'PRONTO') { message.textContent = 'SHA-256: ' + result.sha256; download.classList.remove('d-none'); break; }
+      if (['FALHA','CANCELADO'].includes(result.status)) { message.textContent = 'O build não foi concluído. Consulte o status do ticket ou gere uma nova instalação.'; break; }
+      message.textContent = result.status === 'EM_BUILD' ? 'O worker está compilando o instalador.' : 'Aguardando o worker Windows.';
+    } catch (_) { message.textContent = 'Não foi possível consultar o build. Atualize a página em instantes.'; break; }
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+});
+</script>
+{% endblock %}

@@ -8,6 +8,9 @@ PERFIS_COM_EXCLUSAO = frozenset(("ADMIN", "DIRETORIA", "ADMINISTRATIVO_GESTOR"))
 MARCADORES_ENDPOINT_EXCLUSAO = ("excluir", "desativar", "inativar", "remover")
 ENDPOINTS_EXCLUSAO_COM_EDICAO = frozenset((
     "implantacao.excluir_anexo_senha_cofre",
+    "o3central.excluir_terminal_revogado",
+    "o3central.excluir_ticket",
+    "o3central.excluir_gateway_revogado",
 ))
 
 from app.repositories.auth_repository import AuthRepository
@@ -62,6 +65,11 @@ MENU_PERMISSOES = (
     {"grupo": "Infraestrutura", "key": "backup_nas", "label": "Backup NAS"},
     {"grupo": "Relatorios", "key": "relatorios", "label": "Relatorios"},
     {"grupo": "Operacoes", "key": "base_conhecimento", "label": "Base de Conhecimento"},
+    {"grupo": "Operacoes", "key": "o3central_dashboard", "label": "O3Central - Dashboard"},
+    {"grupo": "Operacoes", "key": "o3central_gateways", "label": "O3Central - Gateways"},
+    {"grupo": "Operacoes", "key": "o3central_servicos", "label": "O3Central - Servicos"},
+    {"grupo": "Operacoes", "key": "o3central_terminais", "label": "O3Central - Terminais"},
+    {"grupo": "Operacoes", "key": "o3central_instaladores", "label": "O3Central - Instaladores"},
     {"grupo": "Configuracoes", "key": "usuarios_acessos", "label": "Usuarios e Acessos"},
     {"grupo": "Configuracoes", "key": "servicos_email", "label": "Servicos de Email"},
     {"grupo": "Configuracoes", "key": "integracoes_negocio", "label": "Integracoes de Negocio"},
@@ -71,6 +79,7 @@ MENU_PERMISSOES = (
     {"grupo": "Configuracoes", "key": "sincronismos_agendados", "label": "Automacoes de Sincronismo"},
     {"grupo": "Configuracoes", "key": "backups_sistema", "label": "Backups do Sistema"},
     {"grupo": "Configuracoes", "key": "atualizacoes_sistema", "label": "Atualizacoes do Sistema"},
+    {"grupo": "Configuracoes", "key": "o3central_configuracoes", "label": "O3Cloud Central"},
 )
 
 TODAS_PERMISSOES = frozenset(item["key"] for item in MENU_PERMISSOES)
@@ -244,6 +253,35 @@ ENDPOINT_PERMISSOES = {
     "infraestrutura.sincronizar_zabbix": "monitoramento_zabbix",
     "infraestrutura.backup_nas": "backup_nas",
     "conhecimentos": "base_conhecimento",
+    "o3central.index": "o3central_dashboard",
+    "o3central.novo_gateway": "o3central_gateways",
+    "o3central.editar_gateway": "o3central_gateways",
+    "o3central.detalhe_gateway": "o3central_gateways",
+    "o3central.revogar_gateway": "o3central_gateways",
+    "o3central.novo_servico": "o3central_servicos",
+    "o3central.editar_servico": "o3central_servicos",
+    "o3central.detalhe_servico": "o3central_servicos",
+    "o3central.terminais": "o3central_terminais",
+    "o3central.detalhe_terminal": "o3central_terminais",
+    "o3central.atualizar_concessoes_terminal": "o3central_terminais",
+    "o3central.revogar_terminal": "o3central_terminais",
+    "o3central.excluir_terminal_revogado": "o3central_terminais",
+    "o3central.tickets": "o3central_instaladores",
+    "o3central.novo_ticket": "o3central_instaladores",
+    "o3central.detalhe_ticket": "o3central_instaladores",
+    "o3central.revogar_ticket": "o3central_instaladores",
+    "o3central.excluir_ticket": "o3central_instaladores",
+    "o3central.excluir_gateway_revogado": "o3central_gateways",
+    "o3central.status_build_windows": "o3central_instaladores",
+    "o3central.baixar_instalador_windows_ticket": "o3central_instaladores",
+    "o3central.artefatos_linux": "o3central_instaladores",
+    "o3central.artefatos_pfsense": "o3central_instaladores",
+    "o3central.baixar_pacote_pfsense_distribuicao": "o3central_instaladores",
+    "o3central.baixar_pacote_pfsense_candidato": "o3central_instaladores",
+    "o3central.baixar_artefato_linux": "o3central_instaladores",
+    "o3central.baixar_artefato_windows": "o3central_instaladores",
+    "o3central.configuracoes": "o3central_configuracoes",
+    "o3central.revelar_configuracao": "o3central_configuracoes",
     "infraestrutura.sincronizar_backup_nas": "backup_nas",
     "relatorios": "relatorios",
     "configuracoes.usuarios_index": "usuarios_acessos",
@@ -280,6 +318,32 @@ ENDPOINT_PERMISSOES = {
     "configuracoes.atualizacoes_executar": "atualizacoes_sistema",
 }
 
+ENDPOINT_PERMISSOES_ALTERNATIVAS = {
+    # Implantação pode emitir os tickets necessários para instalar agentes e gateways.
+    "o3central.novo_ticket": ("o3central_instaladores", "implantacao"),
+    "o3central.tickets": ("o3central_instaladores", "implantacao"),
+    "o3central.detalhe_ticket": ("o3central_instaladores", "implantacao"),
+    "o3central.status_build_windows": ("o3central_instaladores", "implantacao"),
+    "o3central.baixar_instalador_windows_ticket": ("o3central_instaladores", "implantacao"),
+    "o3central.baixar_instalador_linux_ticket": ("o3central_instaladores", "implantacao"),
+    "o3central.revogar_ticket": ("o3central_instaladores", "implantacao"),
+    "o3central.revogar_terminal": ("o3central_terminais", "implantacao"),
+    "o3central.revogar_gateway": ("o3central_gateways", "implantacao"),
+    "o3central.excluir_ticket": ("o3central_instaladores", "implantacao"),
+    "o3central.excluir_terminal_revogado": ("o3central_terminais", "implantacao"),
+    "o3central.excluir_gateway_revogado": ("o3central_gateways", "implantacao"),
+    "o3central.baixar_artefato_windows": ("o3central_instaladores", "implantacao"),
+    "o3central.baixar_artefato_linux": ("o3central_instaladores", "implantacao"),
+    "o3central.baixar_pacote_pfsense_distribuicao": ("o3central_instaladores", "implantacao"),
+    "o3central.baixar_pacote_pfsense_candidato": ("o3central_instaladores", "implantacao"),
+    "o3central.editar_gateway": ("o3central_gateways", "implantacao"),
+    "o3central.novo_servico": ("o3central_servicos", "implantacao"),
+    "o3central.editar_servico": ("o3central_servicos", "implantacao"),
+    "o3central.terminais": ("o3central_terminais", "implantacao"),
+    "o3central.detalhe_terminal": ("o3central_terminais", "implantacao"),
+    "o3central.atualizar_concessoes_terminal": ("o3central_terminais", "implantacao"),
+}
+
 PUBLIC_ENDPOINTS = {
     "static",
     "storage",
@@ -293,6 +357,17 @@ PUBLIC_ENDPOINTS = {
     "configuracoes.usuarios_aceitar_convite",
     "implantacao.acessar_compartilhamento_senha",
     "sucesso_cliente.responder_pesquisa",
+    "o3central_api.health",
+    "o3central_api.enroll_gateway",
+    "o3central_api.enroll_agent",
+    "o3central_api.gateway_sync",
+    "o3central_api.agent_policy",
+    "o3central_api.baixar_pacote_pfsense",
+    # These routes are public to the session middleware but require the
+    # independent O3CENTRAL_BUILD_WORKER_TOKEN Bearer credential.
+    "o3central_api.reivindicar_build_windows",
+    "o3central_api.concluir_build_windows",
+    "o3central_api.falhar_build_windows",
 }
 
 WRITE_ENDPOINT_MARKERS = (
@@ -340,7 +415,11 @@ def init_access_control(app):
         permissao = permissao_endpoint(request.endpoint)
         if not permissao:
             return None
-        if pode_acessar_endpoint(permissao, request.endpoint, request.method):
+        permissoes = ENDPOINT_PERMISSOES_ALTERNATIVAS.get(request.endpoint, (permissao,))
+        if any(
+            pode_acessar_endpoint(item, request.endpoint, request.method)
+            for item in permissoes
+        ):
             return None
 
         security_logger.warning("Access denied", extra={"operation": "ACESSO_NEGADO"})
@@ -356,6 +435,12 @@ def init_access_control(app):
         return {
             "pode_acessar": pode_acessar,
             "pode_editar": pode_editar,
+            "pode_editar_o3central_instaladores": pode_editar_o3central_instaladores,
+            "pode_editar_o3central_gateways": pode_editar_o3central_gateways,
+            "pode_editar_o3central_servicos": pode_editar_o3central_servicos,
+            "pode_editar_o3central_terminais": pode_editar_o3central_terminais,
+            "pode_editar_o3central_configuracoes": pode_editar_o3central_configuracoes,
+            "pode_excluir_o3central": pode_excluir_o3central,
             "pode_excluir": pode_excluir,
             "permissao_endpoint": permissao_endpoint,
             "usuario_pode_ver_valores": usuario_pode_ver_valores,
@@ -380,6 +465,31 @@ def pode_acessar(menu_key):
 
 def pode_editar(menu_key):
     return permissoes_niveis_usuario_atual().get(menu_key) == "EDICAO"
+
+
+def pode_editar_o3central_instaladores():
+    return pode_editar("o3central_instaladores") or pode_editar("implantacao")
+
+
+def pode_editar_o3central_gateways():
+    return pode_editar("o3central_gateways") or pode_editar("implantacao")
+
+
+def pode_editar_o3central_servicos():
+    return pode_editar("o3central_servicos") or pode_editar("implantacao")
+
+
+def pode_editar_o3central_terminais():
+    return pode_editar("o3central_terminais") or pode_editar("implantacao")
+
+
+def pode_editar_o3central_configuracoes():
+    return pode_editar("o3central_configuracoes")
+
+
+def pode_excluir_o3central():
+    # Implantação corresponde à equipe de infraestrutura que opera o O3Central.
+    return session.get("usuario_perfil") == "ADMIN" or pode_editar("implantacao")
 
 
 def pode_acessar_endpoint(menu_key, endpoint, method):

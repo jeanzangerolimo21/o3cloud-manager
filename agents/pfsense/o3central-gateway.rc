@@ -1,0 +1,48 @@
+#!/bin/sh
+# PROVIDE: o3central_gateway
+# REQUIRE: NETWORKING
+# KEYWORD: shutdown
+. /etc/rc.subr
+
+name="o3central_gateway"
+rcvar="${name}_enable"
+command="/usr/sbin/daemon"
+procname="/usr/sbin/daemon"
+pidfile="/var/run/o3central-gateway-supervisor.pid"
+required_files="/usr/local/etc/o3cloudcentral/gateway.json"
+command_args="-f -u _o3central_gateway -r -R 5 -H -P ${pidfile} -p /var/run/o3central-gateway.pid -o /var/log/o3central-gateway.log /usr/local/sbin/o3central-gateway run"
+
+o3central_gateway_precmd() {
+    if ! pw groupshow _o3central_gateway >/dev/null 2>&1; then
+        pw groupadd _o3central_gateway
+    fi
+    if ! pw usershow _o3central_gateway >/dev/null 2>&1; then
+        pw useradd _o3central_gateway -g _o3central_gateway -d /nonexistent -s /usr/sbin/nologin -w no
+    fi
+    install -d -m 0700 -o _o3central_gateway -g _o3central_gateway /usr/local/etc/o3cloudcentral
+    install -d -m 0700 -o _o3central_gateway -g _o3central_gateway /var/db/o3cloudcentral
+
+    # Enrollment runs as root; the daemon runs as the unprivileged service
+    # account. Transfer only regular files and never follow a symlink here.
+    for file in gateway.json gateway.key gateway.crt gateway.ca.crt \
+                gateway.manager-ca.crt gateway.policy.json; do
+        path="/usr/local/etc/o3cloudcentral/$file"
+        if [ -L "$path" ]; then
+            echo "Refusing symlink in gateway identity: $path" >&2
+            return 1
+        fi
+        if [ -e "$path" ]; then
+            [ -f "$path" ] || { echo "Invalid gateway identity file: $path" >&2; return 1; }
+            chown _o3central_gateway:_o3central_gateway "$path"
+            case "$file" in
+                gateway.json|gateway.key) chmod 0600 "$path" ;;
+                *) chmod 0640 "$path" ;;
+            esac
+        fi
+    done
+}
+
+start_precmd="o3central_gateway_precmd"
+load_rc_config "$name"
+: ${o3central_gateway_enable:="NO"}
+run_rc_command "${1:-start}"

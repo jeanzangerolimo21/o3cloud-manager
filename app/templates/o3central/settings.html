@@ -1,0 +1,105 @@
+{% extends "layout/base.html" %}
+{% block title %}Configurações do O3Cloud Central{% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-1">Configurações do O3Cloud Central</h1>
+            <p class="text-muted mb-0">Credenciais protegidas localmente e aplicadas aos processos do Manager.</p>
+        </div>
+        <a class="btn btn-outline-secondary" href="{{ url_for('o3central.index') }}"><i class="bi bi-arrow-left"></i> Voltar ao O3Cloud Central</a>
+    </div>
+
+    <div class="alert alert-info">
+        Os campos secretos aparecem ocultos. Use o ícone de olho para revelá-los; essa ação fica registrada na auditoria.
+        Ao gerar um novo token do worker, atualize o arquivo <code>worker.json</code> no worker de homologação e reinicie o serviço.
+        O worker de produção não será alterado por esta tela.
+    </div>
+
+    <form method="post" class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h2 class="h5">Autoridade certificadora</h2>
+            <div class="mb-4">
+                <label class="form-label" for="O3CENTRAL_PKI_PATH">Caminho da CA</label>
+                <input class="form-control font-monospace" id="O3CENTRAL_PKI_PATH" name="O3CENTRAL_PKI_PATH" value="{{ values.O3CENTRAL_PKI_PATH }}" {% if not pode_editar_o3central_configuracoes %}readonly{% endif %}>
+                <div class="form-text">O caminho deve ficar dentro de <code>storage/o3central</code>. Depois da criação da CA, não é possível alterá-lo.</div>
+            </div>
+
+            <h2 class="h5">Chaves e worker</h2>
+            {% set secret_fields = [
+                ("O3CENTRAL_IDEMPOTENCY_KEY", "Chave de idempotência", "Gerar chave"),
+                ("O3CENTRAL_BUILD_ENCRYPTION_KEY", "Chave Fernet do build", "Gerar chave Fernet"),
+                ("O3CENTRAL_BUILD_WORKER_TOKEN", "Token do worker Windows", "Gerar token")
+            ] %}
+            {% for key, label, generate_label in secret_fields %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ key }}">{{ label }}</label>
+                <div class="input-group">
+                    <input class="form-control font-monospace o3central-secret" type="password" id="{{ key }}" name="{{ key }}" value="" autocomplete="new-password" data-reveal-url="{{ url_for('o3central.revelar_configuracao') }}" data-secret-key="{{ key }}" placeholder="{{ 'Configurado; em branco mantém o valor atual' if configured_secrets[key] else 'Ainda não configurado' }}" {% if not pode_editar_o3central_configuracoes %}disabled{% endif %}>
+                    {% if configured_secrets[key] %}
+                    <button class="btn btn-outline-secondary js-reveal-o3central-secret" type="button" title="Revelar temporariamente" aria-label="Revelar {{ label }}"><i class="bi bi-eye"></i></button>
+                    {% endif %}
+                    {% if pode_editar_o3central_configuracoes %}
+                    <button class="btn btn-outline-primary" type="submit" name="generate" value="{{ key }}" formnovalidate>{{ generate_label }}</button>
+                    {% endif %}
+                </div>
+                {% if pode_editar_o3central_configuracoes %}<div class="form-text">Deixe em branco para manter o valor atual. Use o botão para substituir por um valor novo.</div>{% endif %}
+            </div>
+            {% endfor %}
+
+            <h2 class="h5 mt-4">Build Windows</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="O3CENTRAL_WINDOWS_AGENT_VERSION">Versão do agente Windows</label>
+                    <input class="form-control" id="O3CENTRAL_WINDOWS_AGENT_VERSION" name="O3CENTRAL_WINDOWS_AGENT_VERSION" value="{{ values.O3CENTRAL_WINDOWS_AGENT_VERSION }}" placeholder="0.0.0" {% if not pode_editar_o3central_configuracoes %}readonly{% endif %}>
+                    <div class="form-text">A versão é definida em cada novo build personalizado.</div>
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" role="switch" id="O3CENTRAL_WINDOWS_BUILDER_ENABLED" name="O3CENTRAL_WINDOWS_BUILDER_ENABLED" value="1" {% if values.O3CENTRAL_WINDOWS_BUILDER_ENABLED|lower in ('true', '1', 'yes', 'on') %}checked{% endif %} {% if not pode_editar_o3central_configuracoes %}disabled{% endif %}>
+                        <label class="form-check-label" for="O3CENTRAL_WINDOWS_BUILDER_ENABLED">Habilitar builds personalizados Windows</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% if pode_editar_o3central_configuracoes %}
+        <div class="card-footer bg-transparent d-flex justify-content-end">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Salvar configurações</button>
+        </div>
+        {% endif %}
+    </form>
+</div>
+<script>
+document.addEventListener('click', async function (event) {
+    const button = event.target.closest('.js-reveal-o3central-secret');
+    if (!button) return;
+    const input = button.parentElement.querySelector('.o3central-secret');
+    if (input.type === 'text') {
+        input.type = 'password';
+        input.value = '';
+        input.placeholder = 'Configurado; em branco mantém o valor atual';
+        button.innerHTML = '<i class="bi bi-eye"></i>';
+        button.title = 'Revelar temporariamente';
+        return;
+    }
+    button.disabled = true;
+    try {
+        const response = await fetch(input.dataset.revealUrl, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: new URLSearchParams({key: input.dataset.secretKey})
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Não foi possível revelar o campo.');
+        input.value = payload.value;
+        input.type = 'text';
+        button.innerHTML = '<i class="bi bi-eye-slash"></i>';
+        button.title = 'Ocultar';
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+{% endblock %}

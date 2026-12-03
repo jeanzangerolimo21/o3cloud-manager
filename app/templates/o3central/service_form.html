@@ -1,0 +1,64 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "Editar serviço publicado" if modo_edicao else "Novo serviço publicado" %}
+    {% set page_description = gateway.nome ~ ' · ' ~ gateway.cliente_nome %}
+    {% set page_icon = "bi-hdd-network" %}
+    {% include "components/page_header.html" %}
+
+    <div class="card border-0 shadow-sm"><div class="card-body">
+        <form method="POST" class="row g-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-4"><label class="form-label">Origem *</label><select class="form-select" name="origem" required>
+                {% for origem in origens %}<option value="{{ origem }}" {% if servico.get('origem', 'MANUAL') == origem %}selected{% endif %}>{{ origem }}</option>{% endfor %}
+            </select><div class="form-text">Use Proxmox para registrar o vínculo com uma VM sincronizada.</div></div>
+            <div class="col-md-4"><label class="form-label">Ambiente</label><select class="form-select" name="ambiente_id" data-service-url="{{ url_for('o3central.editar_servico', servico_id=servico_id) if modo_edicao else url_for('o3central.novo_servico', gateway_id=gateway.id) }}" onchange="window.location=this.dataset.serviceUrl+'?origem=PROXMOX&ambiente_id='+this.value">
+                <option value="">Não definido</option>{% for ambiente in ambientes %}<option value="{{ ambiente.id }}" {% if servico.get('ambiente_id')|string == ambiente.id|string %}selected{% endif %}>{{ ambiente.nome }}</option>{% endfor %}
+            </select><div class="form-text">Obrigatório quando a origem for Proxmox. Ao trocar, as VMs serão recarregadas.</div></div>
+            <div class="col-md-4"><label class="form-label">VM do Proxmox</label><select class="form-select" name="proxmox_inventory_id">
+                <option value="">Selecione o ambiente e salve ou recarregue</option>{% for recurso in recursos_proxmox %}<option value="{{ recurso.id }}" {% if servico.get('proxmox_inventory_id')|string == recurso.id|string %}selected{% endif %}>{{ recurso.nome }} · VMID {{ recurso.vmid }} · {{ recurso.node }}</option>{% endfor %}
+            </select>{% if recursos_proxmox %}<div class="form-text">IPs inventariados: {% for recurso in recursos_proxmox %}{{ recurso.nome }}: {{ recurso.ips or 'não informado' }}{% if not loop.last %}; {% endif %}{% endfor %}</div>{% endif %}</div>
+            <div class="col-md-6"><label class="form-label">Nome *</label><input class="form-control" name="nome" maxlength="120" required value="{{ servico.get('nome', '') }}" placeholder="Acesso RDP servidor ERP"></div>
+            <div class="col-md-3"><label class="form-label">Tipo *</label><select class="form-select" id="service-type" name="tipo" required>{% for tipo in tipos %}<option value="{{ tipo }}" {% if servico.get('tipo', 'TCP') == tipo %}selected{% endif %}>{{ tipo }}</option>{% endfor %}</select></div>
+            <div class="col-md-3"><label class="form-label">Protocolo</label><input class="form-control" value="TCP" disabled></div>
+            <div class="col-md-6"><label class="form-label">IP de destino *</label><input class="form-control" name="ip_destino" required value="{{ servico.get('ip_destino', '') }}" placeholder="192.168.10.20"><div class="form-text">Deve pertencer a uma das redes autorizadas do gateway.</div></div>
+            <div class="col-md-3"><label class="form-label">Porta de destino *</label><input class="form-control" id="service-destination-port" type="number" min="1" max="65535" name="porta_destino" required value="{{ servico.get('porta_destino', '') }}"><div class="form-text">Porta em que o serviço atende no servidor de destino.</div></div>
+            <div class="col-md-3"><label class="form-label">Porta local *</label><input class="form-control" id="service-local-port" type="number" min="1" max="65535" name="porta_local" required value="{{ servico.get('porta_local', '') }}"><div class="form-text">Porta usada para acessar o túnel neste computador; única dentro do gateway.</div></div>
+            <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit"><i class="bi bi-check-circle"></i> {{ 'Salvar serviço' if modo_edicao else 'Cadastrar serviço' }}</button><a class="btn btn-outline-secondary" href="{{ url_for('o3central.detalhe_gateway', gateway_id=gateway.id) }}">Cancelar</a></div>
+        </form>
+    </div></div>
+</div>
+<script>
+(() => {
+    const type = document.getElementById('service-type');
+    const destination = document.getElementById('service-destination-port');
+    const local = document.getElementById('service-local-port');
+    if (!type || !destination || !local) return;
+
+    const defaults = {
+        WEB:   { destination: '80',   local: '8080' },
+        SSH:   { destination: '22',   local: '10022' },
+        RDP:   { destination: '3389', local: '13389' },
+        BANCO: { destination: '8745', local: '8745' },
+        TCP:   { destination: '',     local: '' }
+    };
+    const manual = {
+        destination: destination.value !== '',
+        local: local.value !== ''
+    };
+
+    destination.addEventListener('input', () => { manual.destination = true; });
+    local.addEventListener('input', () => { manual.local = true; });
+    type.addEventListener('change', () => {
+        const values = defaults[type.value] || defaults.TCP;
+        if (!manual.destination) destination.value = values.destination;
+        if (!manual.local) local.value = values.local;
+    });
+
+    const initial = defaults[type.value] || defaults.TCP;
+    if (!manual.destination) destination.value = initial.destination;
+    if (!manual.local) local.value = initial.local;
+})();
+</script>
+{% endblock %}

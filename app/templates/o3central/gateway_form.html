@@ -1,0 +1,78 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "Novo Gateway O3Cloud Central" %}
+    {% set page_description = "Vincule um pfSense a um cliente e defina suas redes internas autorizadas." %}
+    {% set page_icon = "bi-router" %}
+    {% include "components/page_header.html" %}
+
+    <div class="card border-0 shadow-sm"><div class="card-body">
+        <form method="POST" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Cliente</label>
+                <select class="form-select" id="gateway-cliente" name="cliente_id">
+                    <option value="">Selecione</option>
+                    {% for cliente in clientes %}<option value="{{ cliente.id }}" {% if gateway.get('cliente_id')|string == cliente.id|string %}selected{% endif %}>{{ cliente.nome_fantasia }}</option>{% endfor %}
+                </select>
+                <div class="form-text">Selecione um cliente ou escolha um ambiente; nesse caso, será usado o cliente principal dele.</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Ambiente</label>
+                <select class="form-select" id="gateway-ambiente" name="ambiente_id">
+                    <option value="">Todos / não definido</option>
+                    {% for ambiente in ambientes %}<option value="{{ ambiente.id }}" data-cliente-id="{{ ambiente.cliente_id }}" data-cliente-ids="{{ ambiente.cliente_id }}{% if ambiente.cliente_ids %},{{ ambiente.cliente_ids }}{% endif %}" {% if gateway.get('ambiente_id')|string == ambiente.id|string %}selected{% endif %}>{{ ambiente.nome }} · {{ ambiente.cliente_nome }}</option>{% endfor %}
+                </select>
+                <div class="form-text">Ao selecionar um ambiente sem cliente, o cliente principal será preenchido automaticamente. Os ambientes também podem ser filtrados pelo cliente.</div>
+            </div>
+            <div class="col-md-6"><label class="form-label">Nome *</label><input class="form-control" name="nome" maxlength="150" required value="{{ gateway.get('nome', '') }}" placeholder="pfSense Matriz"></div>
+            <div class="col-md-6"><label class="form-label">Endpoint público *</label><input class="form-control" name="endpoint_publico" required value="{{ gateway.get('endpoint_publico', '') }}" placeholder="acesso.exemplo.com.br:1264"><div class="form-text">Endereço e porta que os agentes alcançam.</div></div>
+            <div class="col-12"><details>
+                <summary class="text-primary">Configurar endereço de escuta diferente no pfSense (opcional)</summary>
+                <div class="row g-3 mt-1"><div class="col-md-6"><label class="form-label">Endereço de escuta</label><input class="form-control" name="endereco_escuta" value="{{ gateway.get('endereco_escuta', '') }}" placeholder="Deixe vazio para usar o endpoint público"><div class="form-text">Use apenas quando o pfSense escutar em outro IP/porta, por exemplo, devido a NAT. Se vazio, será igual ao endpoint público.</div></div></div>
+            </details></div>
+            <div class="col-md-6"><label class="form-label">URL do portal HTTPS</label><input class="form-control" type="url" name="portal_url" value="{{ gateway.get('portal_url', '') }}" placeholder="https://acesso.exemplo.com.br:8443"></div>
+            <div class="col-12"><label class="form-label">Redes internas autorizadas *</label><textarea class="form-control" name="redes" rows="3" required placeholder="192.168.10.0/24, 10.20.0.0/16">{{ gateway.get('redes', '') }}</textarea><div class="form-text">Separe por vírgula ou uma rede por linha. Redes /0 são bloqueadas.</div></div>
+            <div class="col-12 d-flex gap-2">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-check-circle"></i> Cadastrar gateway</button>
+                <a class="btn btn-outline-secondary" href="{{ url_for('o3central.index') }}">Cancelar</a>
+            </div>
+        </form>
+    </div></div>
+</div>
+<script>
+(() => {
+    const cliente = document.getElementById('gateway-cliente');
+    const ambiente = document.getElementById('gateway-ambiente');
+    if (!cliente || !ambiente) return;
+
+    const opcoesAmbiente = Array.from(ambiente.options).filter(option => option.value);
+    const filtrarAmbientes = () => {
+        const clienteId = cliente.value;
+        for (const option of opcoesAmbiente) {
+            const ids = (option.dataset.clienteIds || option.dataset.clienteId || '').split(',');
+            option.hidden = Boolean(clienteId && !ids.includes(clienteId));
+            option.disabled = option.hidden;
+        }
+        const selecionado = ambiente.selectedOptions[0];
+        if (selecionado && selecionado.value && selecionado.disabled) ambiente.value = '';
+        cliente.required = !ambiente.value;
+        ambiente.required = !cliente.value;
+    };
+
+    cliente.addEventListener('change', filtrarAmbientes);
+    ambiente.addEventListener('change', () => {
+        const selecionado = ambiente.selectedOptions[0];
+        if (!cliente.value && selecionado && selecionado.dataset.clienteId) {
+            cliente.value = selecionado.dataset.clienteId;
+        }
+        filtrarAmbientes();
+    });
+    if (!cliente.value && ambiente.value) {
+        const selecionado = ambiente.selectedOptions[0];
+        if (selecionado && selecionado.dataset.clienteId) cliente.value = selecionado.dataset.clienteId;
+    }
+    filtrarAmbientes();
+})();
+</script>
+{% endblock %}

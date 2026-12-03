@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<pfsensepkgs>
+  <package>
+    <name>O3CloudCentral</name>
+    <descr>Gateway TCP seguro do O3Cloud Central.</descr>
+    <version>%%PKGVERSION%%</version>
+    <configurationfile>o3central-gateway.xml</configurationfile>
+  </package>
+</pfsensepkgs>

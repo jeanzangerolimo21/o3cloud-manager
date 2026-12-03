@@ -1,0 +1,45 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "Pacotes pfSense O3Cloud Central" %}
+    {% set page_description = "Pacotes candidatos para gateways pfSense CE amd64 em laboratório." %}
+    {% set page_icon = "bi-router" %}
+    {% include "components/page_header.html" %}
+    <div class="alert alert-warning"><strong>Somente laboratório.</strong> Este é o programa do gateway pfSense e o mesmo pacote pode ser instalado em vários clientes compatíveis. Ele não contém a identidade de cada firewall; essa identidade é criada separadamente pelo ticket de enrollment. Confira origem, versão e SHA-256 antes de instalar.</div>
+    {% if pode_editar_o3central_instaladores() %}
+    {% if pacote_distribuicao %}
+    <div class="card border-0 shadow-sm mb-4"><div class="card-header bg-white"><strong>Pacote de laboratório incluído nesta versão</strong></div><div class="card-body">
+        <p class="mb-1">Versão {{ pacote_distribuicao.version }} · {{ pacote_distribuicao.size_bytes|filesizeformat }}</p>
+        <p class="small text-break"><strong>SHA-256:</strong> <code>{{ pacote_distribuicao.sha256 }}</code></p>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-outline-primary" href="{{ url_for('o3central.baixar_pacote_pfsense_distribuicao') }}"><i class="bi bi-download"></i> Baixar pacote .pkg</a>
+            {% if pacote_distribuicao_registrado %}
+            <button class="btn btn-outline-success" type="button" disabled><i class="bi bi-check-circle"></i> Já registrado como candidato</button>
+            {% else %}
+            <form method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="register_distribution">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-box-arrow-in-down"></i> Registrar como candidato</button>
+            </form>
+            {% endif %}
+        </div>
+        <p class="form-text mt-2 mb-0">Registre uma vez por versão. Os tickets de enrollment reutilizam esse mesmo pacote; não é necessário enviá-lo para cada cliente.</p>
+    </div></div>
+    {% endif %}
+    <div class="card border-0 shadow-sm mb-4"><div class="card-header bg-white"><strong>Enviar outro pacote .pkg (opcional)</strong></div><div class="card-body">
+        <form method="POST" enctype="multipart/form-data" class="row g-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-3"><label class="form-label" for="version">Versão *</label><input class="form-control" id="version" name="version" maxlength="40" required placeholder="0.1.0"></div>
+            <div class="col-md-6"><label class="form-label" for="artifact">Pacote FreeBSD .pkg *</label><input class="form-control" id="artifact" name="artifact" type="file" accept=".pkg" required><div class="form-text">Até 350 MiB. O servidor confere formato Zstandard e calcula SHA-256.</div></div>
+            <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-cloud-arrow-up"></i> Registrar candidato</button></div>
+        </form>
+    </div></div>
+    {% endif %}
+    <div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Versão</th><th>Plataforma</th><th>Tamanho</th><th>Enviado em</th><th>Responsável</th><th>SHA-256</th><th></th></tr></thead>
+        <tbody>{% for artifact in artifacts %}<tr><td><strong>{{ artifact.version }}</strong><br><span class="badge text-bg-secondary">{{ artifact.status }}</span></td><td>{{ artifact.platform }} · {{ artifact.architecture }}</td><td>{{ artifact.size_bytes|filesizeformat }}</td><td>{{ artifact.uploaded_at }}</td><td>{{ artifact.uploaded_by }}</td><td><code class="small">{{ artifact.sha256 }}</code></td><td>{% if pode_editar_o3central_instaladores() %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('o3central.baixar_pacote_pfsense_candidato', sha256=artifact.sha256) }}"><i class="bi bi-download"></i> Baixar</a>{% endif %}</td></tr>{% else %}<tr><td colspan="7" class="text-center text-muted py-5">Nenhum pacote pfSense enviado.</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+    <div class="mt-3"><a class="btn btn-outline-secondary" href="{{ url_for('o3central.index') }}">O3Cloud Central</a></div>
+</div>
+{% endblock %}

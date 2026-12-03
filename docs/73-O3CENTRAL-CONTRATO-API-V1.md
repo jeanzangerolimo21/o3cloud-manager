@@ -53,10 +53,12 @@ endpoint do gateway, host key e politica inicial.
 ### `POST /gateway/sync`
 
 Autenticacao de gateway. Entrada: versao atual da politica, identidade, estado
-resumido e relatorio de terminais. Resposta: revisao, politica assinada/validada,
-intervalo de 60 segundos com jitter de ate 15 segundos e comandos permitidos.
-Uma politica invalida nunca substitui
-o ultimo snapshot valido do gateway.
+resumido e relatorio de terminais. Resposta: revisao, redes, servicos e a lista
+de terminais ativos, cada qual com fingerprint do certificado e UUIDs dos
+servicos concedidos naquele gateway. O gateway usa esse snapshot para autorizar
+o plano de dados TCP localmente, sem encaminhar conexoes pelo Manager. A
+sincronizacao ocorre a cada 60 segundos com jitter de ate 15 segundos. Uma
+politica invalida nunca substitui o ultimo snapshot valido do gateway.
 
 ### `POST /gateway/portal`
 
@@ -69,11 +71,15 @@ Quando mantido por compatibilidade do protocolo, recebe identidade e estado do
 terminal por um gateway autenticado. O header marcador de proxy nao e suficiente
 sem bearer valido do gateway. Resposta contem apenas servicos daquele terminal.
 
-### `GET /install/pfsense/{ticket}/package`
+### `GET /install/pfsense/{sha256}/package`
 
-Ticket deve estar ativo, pertencer ao gateway e ser do tipo correto. Resposta
-por streaming com `Content-Disposition`, tamanho e checksum. Falhas nao revelam
-se outro ticket existe.
+Baixa por streaming um pacote pfSense genérico identificado pelo SHA-256 do
+artefato. O pacote não contém ticket nem identidade de gateway; por isso, o
+download pode ser público e imutável por hash. A resposta inclui
+`Content-Disposition`, `X-Artifact-SHA256` e `X-Content-Type-Options: nosniff`.
+O instalador confere esse SHA-256 localmente. O ticket de enrollment viaja
+separadamente no bundle temporário emitido para um gateway específico e a API
+de enrollment valida sua validade, tipo e limite de uso.
 
 ### `GET /install/agent/{ticket}`
 
@@ -85,6 +91,26 @@ pode trocar plataforma ou ampliar servicos.
 
 Download controlado, streaming e checksum. Download nao equivale a enrollment;
 uso e contabilizado quando a identidade e emitida.
+
+## Tunel TCP direto - protocolo de laboratorio v1
+
+- O agente do terminal abre listeners apenas em `127.0.0.1:<local_port>`.
+- Cada conexao usa TLS 1.2 ou superior com certificado de cliente emitido pela
+  CA O3Central. O terminal valida a cadeia e compara a chave publica do
+  certificado servidor com `host_public_key` recebido do Manager.
+- Depois do handshake TLS, o terminal envia `O3C1` seguido pelo UUID ASCII
+  canonico de 36 caracteres do servico. O gateway responde `0x00` se autorizar
+  e conseguir abrir o destino, ou `0x01` se negar. A seguir, os bytes TCP sao
+  retransmitidos nos dois sentidos sem interpretacao pelo Manager.
+- O gateway valida o certificado, extrai o UUID do SAN URI
+  `urn:o3central:agent:<uuid>`, compara o fingerprint e verifica a concessao
+  terminal/servico no ultimo snapshot valido. Destino e porta precisam existir
+  na politica e o IP precisa pertencer a uma rede do gateway.
+- Gateway e terminal sincronizam a politica a cada 60 segundos com jitter. Uma
+  politica ausente ou sem atualizacao valida ha mais de 180 segundos bloqueia
+  novas conexoes e encerra as sessoes existentes.
+- O fluxo Linux atual e apenas para laboratorio. Cada agente de plataforma deve
+  implementar o mesmo framing e as mesmas verificacoes antes de homologacao.
 
 ## Status HTTP
 

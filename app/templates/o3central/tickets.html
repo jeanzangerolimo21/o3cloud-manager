@@ -1,0 +1,33 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "Tickets O3Cloud Central" %}
+    {% set page_description = "Enrollment temporário de gateways e agentes." %}
+    {% set page_icon = "bi-ticket-perforated" %}
+    {% set page_button_url = url_for('o3central.novo_ticket') if pode_editar_o3central_instaladores() else None %}
+    {% set page_button_icon = "bi-plus-circle" %}
+    {% set page_button_text = "Adicionar ticket" %}
+    {% include "components/page_header.html" %}
+    <div class="alert alert-info"><i class="bi bi-shield-lock"></i> Tokens não são exibidos nesta listagem. Nos instaladores personalizados, o token fica incorporado ao pacote protegido pelo acesso ao painel.</div>
+    <div class="card border-0 shadow-sm mb-4"><div class="card-body"><form method="GET" class="row g-2">
+        <div class="col-md-5"><select class="form-select" name="gateway_id"><option value="">Todos os gateways</option>{% for gateway in gateways %}<option value="{{ gateway.id }}" {% if filtros.gateway_id|string == gateway.id|string %}selected{% endif %}>{{ gateway.cliente_nome }} · {{ gateway.nome }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><select class="form-select" name="status"><option value="">Todos os estados</option>{% for estado in status_options %}<option value="{{ estado }}" {% if filtros.status == estado %}selected{% endif %}>{{ estado }}</option>{% endfor %}</select></div>
+        <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary flex-grow-1">Filtrar</button><a class="btn btn-outline-secondary" href="{{ url_for('o3central.tickets') }}">Limpar</a></div>
+    </form></div></div>
+    <div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Ticket</th><th>Gateway</th><th>Tipo</th><th>Plataforma</th><th>Validade</th><th>Usos</th><th>Estado</th><th></th></tr></thead><tbody>
+        {% for ticket in tickets %}<tr><td><code>{{ ticket.uuid[:8] }}</code><br><small class="text-muted">{{ ticket.created_at|datetime_br }}</small></td><td>{{ ticket.cliente_nome }}<br><small><a href="{{ url_for('o3central.detalhe_gateway', gateway_id=ticket.gateway_id) }}">{{ ticket.gateway_nome }}</a></small></td><td>{{ ticket.tipo }}</td><td>{{ ticket.plataforma }}</td><td>{{ ticket.expires_at|datetime_br }}</td><td>{{ ticket.total_instalacoes }} / {{ ticket.max_instalacoes }}</td><td><span class="badge text-bg-{% if ticket.status == 'ATIVO' %}success{% elif ticket.status == 'REVOGADO' %}danger{% elif ticket.status == 'EXPIRADO' %}warning{% else %}secondary{% endif %}">{{ ticket.status }}</span></td><td class="text-end"><div class="d-inline-flex gap-1"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('o3central.detalhe_ticket', ticket_id=ticket.id) }}">Ver</a>{% if ticket.status == 'ATIVO' and pode_editar_o3central_instaladores() %}<form method="POST" action="{{ url_for('o3central.revogar_ticket', ticket_id=ticket.id) }}" onsubmit="return confirm('Revogar este ticket imediatamente?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-warning" type="submit">Revogar</button></form>{% endif %}{% if pode_excluir_o3central() and (ticket.tipo == 'AGENT_LINK' or ticket.status in ('REVOGADO', 'CONSUMIDO', 'EXPIRADO')) %}<form method="POST" action="{{ url_for('o3central.excluir_ticket', ticket_id=ticket.id) }}" onsubmit="return confirm('Excluir permanentemente este ticket? Se estiver ativo, o token será invalidado imediatamente.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" type="submit">Excluir</button></form>{% endif %}</div></td></tr>
+        {% else %}<tr><td colspan="8" class="text-center text-muted py-5">Nenhum ticket encontrado.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+    {% if pode_excluir_o3central() %}
+    <div class="card border-0 shadow-sm mt-4"><div class="card-header bg-white"><strong>Gateways revogados</strong></div><div class="card-body">
+        <div class="alert alert-warning">Esta seção lista gateways cujo próprio cadastro está revogado. Tickets de instalação revogados aparecem na tabela acima. Excluir um gateway remove também tickets, terminais, serviços, redes e relatório associados.</div>
+        <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Gateway</th><th>Cliente</th><th>Endpoint</th><th></th></tr></thead><tbody>
+        {% for gateway in gateways_revogados %}<tr><td>{{ gateway.nome }}</td><td>{{ gateway.cliente_nome }}</td><td><code>{{ gateway.endpoint_publico }}</code></td><td class="text-end"><form method="POST" action="{{ url_for('o3central.excluir_gateway_revogado', gateway_id=gateway.id) }}" onsubmit="return confirm('Excluir permanentemente o gateway revogado {{ gateway.nome }} e todos os dados associados? Esta ação não pode ser desfeita.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" type="submit">Excluir gateway</button></form></td></tr>
+        {% else %}<tr><td colspan="4" class="text-center text-muted py-4">Nenhum gateway revogado.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div></div>
+    {% endif %}
+    <div class="mt-3"><a class="btn btn-outline-secondary" href="{{ url_for('o3central.index') }}"><i class="bi bi-arrow-left"></i> Dashboard</a></div>
+</div>
+{% endblock %}

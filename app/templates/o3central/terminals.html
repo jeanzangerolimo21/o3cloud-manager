@@ -1,0 +1,32 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    {% set page_title = "Terminais O3Cloud Central" %}
+    {% set page_description = "Terminais cadastrados por enrollment e seus serviços autorizados." %}
+    {% set page_icon = "bi-pc-display" %}
+    {% include "components/page_header.html" %}
+
+    <div class="alert alert-info"><i class="bi bi-info-circle"></i> Sem sincronização por mais de 3 minutos, o terminal passa para OFFLINE. Revogar invalida o acesso imediatamente; Administradores e a equipe de Infraestrutura podem excluir o registro após a revogação.</div>
+
+    <div class="card border-0 shadow-sm mb-4"><div class="card-body"><form method="GET" class="row g-2">
+        <div class="col-md-5"><select class="form-select" name="cliente_id"><option value="">Todos os clientes</option>{% for cliente in clientes %}<option value="{{ cliente.id }}" {% if filtros.cliente_id|string == cliente.id|string %}selected{% endif %}>{{ cliente.nome_fantasia }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><select class="form-select" name="status"><option value="">Todos os estados</option>{% for estado in status_options %}<option value="{{ estado }}" {% if filtros.status == estado %}selected{% endif %}>{{ estado }}</option>{% endfor %}</select></div>
+        <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Filtrar</button><a class="btn btn-outline-secondary" href="{{ url_for('o3central.terminais') }}">Limpar</a></div>
+    </form></div></div>
+    <div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Terminal</th><th>IP local</th><th>Cliente</th><th>Gateway</th><th>Estado</th><th>Última comunicação</th><th>Serviços</th><th></th></tr></thead>
+        <tbody>{% for terminal in terminais %}<tr>
+            <td><strong>{{ terminal.hostname }}</strong><br><small class="text-muted">{{ terminal.os or 'Sistema não informado' }} · {{ terminal.agent_version or 'sem versão' }}</small></td>
+            <td><code>{{ terminal.local_ip or 'Não informado' }}</code></td><td>{{ terminal.cliente_nome }}</td><td>{{ terminal.gateway_nome }}</td>
+            <td><span class="badge text-bg-{% if terminal.status_exibido == 'REVOGADO' %}danger{% elif terminal.status_exibido == 'ATIVO' %}success{% elif terminal.status_exibido == 'OFFLINE' %}warning{% else %}secondary{% endif %}">{{ terminal.status_exibido }}</span></td>
+            <td>{{ terminal.last_seen_at|datetime_br if terminal.last_seen_at else 'Nunca' }}</td><td>{{ terminal.servicos_total }}</td>
+            <td class="text-end"><div class="d-inline-flex gap-1"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('o3central.detalhe_terminal', terminal_id=terminal.id) }}">Ver</a>
+                {% if not terminal.revogado_at and pode_editar_o3central_terminais() %}<form method="POST" action="{{ url_for('o3central.revogar_terminal', terminal_id=terminal.id) }}" onsubmit="return confirm('Revogar este terminal? Ele perderá imediatamente o acesso a todos os serviços.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-warning" type="submit">Revogar</button></form>{% endif %}
+                {% if terminal.revogado_at and pode_excluir_o3central() %}<form method="POST" action="{{ url_for('o3central.excluir_terminal_revogado', terminal_id=terminal.id) }}" onsubmit="return confirm('Excluir permanentemente o terminal {{ terminal.hostname }}? O registro e as concessões serão removidos.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" type="submit">Excluir</button></form>{% endif %}
+            </div></td>
+        </tr>{% else %}<tr><td colspan="8" class="text-center text-muted py-5">Nenhum terminal cadastrado. Terminais serão criados pelo fluxo seguro de enrollment.</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+    <div class="mt-3"><a class="btn btn-outline-secondary" href="{{ url_for('o3central.index') }}"><i class="bi bi-arrow-left"></i> Dashboard</a></div>
+</div>
+{% endblock %}
