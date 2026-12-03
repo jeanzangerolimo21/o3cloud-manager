@@ -1,0 +1,210 @@
+<script>
+(function () {
+    const pickers = new Map();
+
+    function normalize(value) {
+        return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    function notify(target) {
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function selectedOption(state) {
+        return Array.from(state.select.options).find(function (option) {
+            return option.value && option.value === state.target.value;
+        });
+    }
+
+    function optionClientIds(option) {
+        return String(option?.dataset.clientIds || option?.dataset.clientId || '')
+            .split(',').map(function (value) { return value.trim(); }).filter(Boolean);
+    }
+
+    function optionsFor(state) {
+        const dependency = state.dependencyId ? document.getElementById(state.dependencyId) : null;
+        const dependencyValue = dependency ? dependency.value : '';
+        return state.options.filter(function (option) {
+            if (dependencyValue && option.clientIds.length && !option.clientIds.includes(dependencyValue)) return false;
+            return true;
+        });
+    }
+
+    function hideResults(state) {
+        state.results.classList.add('d-none');
+        state.results.innerHTML = '';
+    }
+
+    function matchedOptions(state) {
+        const terms = normalize(state.search.value).split(/\s+/).filter(Boolean);
+        return optionsFor(state).filter(function (option) {
+            return terms.every(function (term) { return option.search.includes(term); });
+        }).slice(0, 8);
+    }
+
+    function renderResults(state) {
+        const matches = matchedOptions(state);
+        state.activeIndex = 0;
+        state.results.innerHTML = '';
+        if (!matches.length) {
+            hideResults(state);
+            return;
+        }
+        matches.forEach(function (option, index) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'list-group-item list-group-item-action text-start' + (index === state.activeIndex ? ' active' : '');
+            button.textContent = option.label;
+            button.setAttribute('role', 'option');
+            button.addEventListener('mousedown', function (event) {
+                event.preventDefault();
+                chooseOption(state, option);
+            });
+            state.results.appendChild(button);
+        });
+        state.results.classList.remove('d-none');
+    }
+
+    function syncPicker(state, value) {
+        const option = state.options.find(function (item) { return item.value === String(value || ''); });
+        state.target.value = option ? option.value : '';
+        state.search.value = option ? option.label : '';
+        state.select.value = option ? option.value : '';
+        state.search.setCustomValidity('');
+        hideResults(state);
+    }
+
+    function chooseOption(state, option) {
+        if (!option) return;
+        syncPicker(state, option.value);
+        notify(state.target);
+    }
+
+    function clearPicker(state, notifyChange) {
+        syncPicker(state, '');
+        if (notifyChange) notify(state.target);
+    }
+
+    function dependentIsValid(state, value) {
+        const option = state.options.find(function (item) { return item.value === String(value || ''); });
+        if (!option) return !value;
+        const dependency = state.dependencyId ? document.getElementById(state.dependencyId) : null;
+        if (!dependency || !dependency.value || !option.clientIds.length) return true;
+        return option.clientIds.includes(dependency.value);
+    }
+
+    function onClientChange(clientTarget) {
+        const environment = pickers.get('gateway-ambiente');
+        if (!environment) return;
+        if (!dependentIsValid(environment, environment.target.value)) {
+            clearPicker(environment, false);
+        }
+        if (environment.search.value) renderResults(environment);
+    }
+
+    function onEnvironmentChange(environmentTarget) {
+        const environment = pickers.get('gateway-ambiente');
+        const client = pickers.get('gateway-cliente');
+        if (!environment || !client || !environmentTarget.value) return;
+        const option = selectedOption(environment);
+        if (!option) return;
+        const clientIds = optionClientIds(option);
+        if (!client.target.value || (clientIds.length && !clientIds.includes(client.target.value))) {
+            const primaryClientId = option.dataset.clientId || clientIds[0] || '';
+            if (primaryClientId) {
+                syncPicker(client, primaryClientId);
+                notify(client.target);
+            }
+        }
+    }
+
+    document.querySelectorAll('.js-single-search-picker').forEach(function (picker) {
+        const target = document.getElementById(picker.dataset.targetInput);
+        const search = picker.querySelector('.js-single-picker-search');
+        const select = picker.querySelector('.js-single-picker-select');
+        const results = picker.querySelector('.js-single-picker-results');
+        const clearButton = picker.querySelector('.js-single-picker-clear');
+        if (!target || !search || !select || !results) return;
+
+        const state = {
+            picker: picker,
+            target: target,
+            search: search,
+            select: select,
+            results: results,
+            dependencyId: picker.dataset.dependsOn || '',
+            activeIndex: 0,
+            options: Array.from(select.options).filter(function (option) { return option.value; }).map(function (option) {
+                const label = option.dataset.label || option.textContent.trim();
+                return {
+                    value: option.value,
+                    label: label,
+                    search: normalize([label, option.dataset.search || '', option.textContent || ''].join(' ')),
+                    clientId: option.dataset.clienteId || '',
+                    clientIds: optionClientIds(option),
+                    source: option
+                };
+            })
+        };
+        pickers.set(target.id, state);
+
+        const initial = state.options.find(function (option) { return option.value === target.value; });
+        if (initial) {
+            search.value = initial.label;
+            select.value = initial.value;
+        }
+
+        search.addEventListener('input', function () {
+            target.value = '';
+            select.value = '';
+            search.setCustomValidity('');
+            notify(target);
+            renderResults(state);
+        });
+        search.addEventListener('focus', function () { renderResults(state); });
+        search.addEventListener('keydown', function (event) {
+            const buttons = Array.from(results.querySelectorAll('button'));
+            if (event.key === 'Escape') {
+                hideResults(state);
+            } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && buttons.length) {
+                event.preventDefault();
+                state.activeIndex = (state.activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+                buttons.forEach(function (button, index) { button.classList.toggle('active', index === state.activeIndex); });
+            } else if (event.key === 'Enter') {
+                const option = matchedOptions(state)[state.activeIndex];
+                if (option) {
+                    event.preventDefault();
+                    chooseOption(state, option);
+                }
+            }
+        });
+        if (clearButton) clearButton.addEventListener('click', function () {
+            clearPicker(state, true);
+            search.focus();
+        });
+        target.addEventListener('change', function () {
+            if (target.id === 'gateway-cliente') onClientChange(target);
+            if (target.id === 'gateway-ambiente') onEnvironmentChange(target);
+        });
+        document.addEventListener('click', function (event) {
+            if (!picker.contains(event.target)) hideResults(state);
+        });
+    });
+
+    const form = document.querySelector('.js-o3central-gateway-form');
+    if (form) form.addEventListener('submit', function (event) {
+        const client = document.getElementById('gateway-cliente');
+        const environment = document.getElementById('gateway-ambiente');
+        const clientPicker = pickers.get('gateway-cliente');
+        const selectedEnvironment = environment && pickers.get('gateway-ambiente');
+        if (environment && environment.value && client && !client.value && selectedEnvironment) {
+            onEnvironmentChange(environment);
+        }
+        if (client && !client.value && environment && !environment.value) {
+            event.preventDefault();
+            clientPicker.search.setCustomValidity('Selecione um cliente ou ambiente.');
+            clientPicker.search.reportValidity();
+        }
+    });
+})();
+</script>

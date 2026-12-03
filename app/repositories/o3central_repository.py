@@ -188,7 +188,7 @@ class O3CentralRepository(BaseRepository):
 
     @classmethod
     def listar_clientes_ativos(cls):
-        return cls.fetch_all("SELECT id, nome_fantasia, razao_social FROM clientes WHERE ativo=1 ORDER BY nome_fantasia")
+        return cls.fetch_all("SELECT id, nome_fantasia, razao_social, cnpj FROM clientes WHERE ativo=1 ORDER BY nome_fantasia")
 
     @classmethod
     def listar_ambientes_cliente(cls, cliente_id):
@@ -204,13 +204,15 @@ class O3CentralRepository(BaseRepository):
     def listar_ambientes_gateway(cls):
         return cls.fetch_all("""
             SELECT a.id, a.nome, a.ambiente_tipo, a.cliente_id,
-                   c.nome_fantasia AS cliente_nome,
+                   c.nome_fantasia AS cliente_nome, c.razao_social AS cliente_razao_social,
+                   c.cnpj AS cliente_cnpj,
                    GROUP_CONCAT(DISTINCT ac.cliente_id ORDER BY ac.cliente_id) AS cliente_ids
             FROM ambientes a
             JOIN clientes c ON c.id = a.cliente_id
             LEFT JOIN ambiente_clientes ac ON ac.ambiente_id = a.id
             WHERE a.ativo = 1
-            GROUP BY a.id, a.nome, a.ambiente_tipo, a.cliente_id, c.nome_fantasia
+            GROUP BY a.id, a.nome, a.ambiente_tipo, a.cliente_id, c.nome_fantasia,
+                     c.razao_social, c.cnpj
             ORDER BY c.nome_fantasia, a.nome
         """)
 
