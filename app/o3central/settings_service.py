@@ -97,8 +97,11 @@ class O3CentralSettingsService:
                 raise O3CentralSettingsError("O caminho da CA não pode ser um link simbólico.")
 
         idem = values["O3CENTRAL_IDEMPOTENCY_KEY"]
-        if idem and len(idem) < 32:
-            raise O3CentralSettingsError("A chave de idempotência precisa ter ao menos 32 caracteres.")
+        if idem:
+            try:
+                Fernet(idem.encode("ascii"))
+            except (ValueError, UnicodeError) as erro:
+                raise O3CentralSettingsError("A chave de idempotência precisa ser uma chave Fernet válida.") from erro
         encryption = values["O3CENTRAL_BUILD_ENCRYPTION_KEY"]
         if encryption:
             try:
@@ -157,7 +160,7 @@ class O3CentralSettingsService:
     @classmethod
     def gerar_valor(cls, key):
         if key == "O3CENTRAL_IDEMPOTENCY_KEY":
-            return secrets.token_urlsafe(32)
+            return Fernet.generate_key().decode("ascii")
         if key == "O3CENTRAL_BUILD_ENCRYPTION_KEY":
             return Fernet.generate_key().decode("ascii")
         if key == "O3CENTRAL_BUILD_WORKER_TOKEN":
