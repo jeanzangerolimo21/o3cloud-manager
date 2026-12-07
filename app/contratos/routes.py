@@ -156,7 +156,7 @@ def dashboard():
         filtros=filtros,
         dashboard=dashboard_dados,
         pendencias_upload=pendencias_upload,
-        status_options=ContratoService.STATUS_OPTIONS,
+        status_options=ContratoService.DASHBOARD_STATUS_OPTIONS,
         view_mode="dashboard",
     )
 

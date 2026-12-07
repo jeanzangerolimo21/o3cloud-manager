@@ -797,8 +797,11 @@ class ContratoRepository(BaseRepository):
             parametros.extend([termo, termo, termo, termo, termo, termo_cnpj, termo, termo, termo])
 
         if status:
-            condicoes.append("c.status = %s")
-            parametros.append(status)
+            if status == "USUARIOS_VENDIDOS":
+                condicoes.append("c.status IN ('ATIVO', 'ENCAMINHADO_PROJETO')")
+            else:
+                condicoes.append("c.status = %s")
+                parametros.append(status)
 
         if origem:
             condicoes.append("c.origem = %s")
@@ -837,8 +840,11 @@ class ContratoRepository(BaseRepository):
             parametros.extend([termo, termo, termo_cnpj, termo, termo, termo, termo, termo])
 
         if status:
-            condicoes.append("c.status = %s")
-            parametros.append(status)
+            if status == "USUARIOS_VENDIDOS":
+                condicoes.append("c.status IN ('ATIVO', 'ENCAMINHADO_PROJETO')")
+            else:
+                condicoes.append("c.status = %s")
+                parametros.append(status)
 
         if origem:
             condicoes.append("c.origem = %s")

@@ -35,6 +35,10 @@ class ContratoService:
         "ENCERRADO": "Encerrado",
         "CANCELADO": "Cancelado",
     }
+    DASHBOARD_STATUS_OPTIONS = {
+        **STATUS_OPTIONS,
+        "USUARIOS_VENDIDOS": "Usuários vendidos",
+    }
 
     TIPO_VENDA_OPTIONS = {
         "USUARIO": "Usuario",
