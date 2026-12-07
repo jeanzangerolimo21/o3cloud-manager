@@ -857,7 +857,7 @@ class O3CentralRepository(BaseRepository):
                     public_key_fingerprint=%s,
                     certificate_pem=%s, certificate_fingerprint=%s,
                     certificate_serial=%s, certificate_expires_at=%s,
-                    status='ATIVO', versao=%s, last_seen_at=NOW(), updated_by='enrollment'
+                    status='PENDENTE', versao=%s, last_seen_at=NULL, updated_by='enrollment'
                 WHERE id=%s
             """, (
                 identidade["token_hash"], identidade["public_key"], identidade["public_key_fingerprint"], identidade["certificate_pem"],
@@ -920,7 +920,7 @@ class O3CentralRepository(BaseRepository):
                     uuid, gateway_id, cliente_id, hostname, local_ip, os, agent_version,
                     public_key, public_key_fingerprint, certificate_pem, certificate_fingerprint, certificate_serial,
                     certificate_expires_at, token_hash, status, last_seen_at
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'ATIVO', NOW())
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'CADASTRADO', NULL)
             """, (
                 identidade["uuid"], gateway["id"], gateway["cliente_id"], identidade["hostname"],
                 identidade.get("local_ip"), identidade.get("os"), identidade.get("agent_version"),
@@ -1005,7 +1005,7 @@ class O3CentralRepository(BaseRepository):
             SELECT id, uuid, cliente_id, gateway_token_hash, status, policy_revision,
                    endpoint_publico, host_public_key, certificate_expires_at
             FROM o3central_gateways
-            WHERE gateway_token_hash=%s AND ativo=1 AND status='ATIVO'
+            WHERE gateway_token_hash=%s AND ativo=1 AND status IN ('PENDENTE', 'ATIVO', 'OFFLINE')
               AND certificate_expires_at>NOW() LIMIT 1
         """, (token_hash,))
         if not gateway or not hmac.compare_digest(gateway.get("gateway_token_hash") or "", token_hash):
@@ -1094,7 +1094,7 @@ class O3CentralRepository(BaseRepository):
                    t.status, t.revogado_at, g.policy_revision
             FROM o3central_terminais t
             JOIN o3central_gateways g ON g.id=t.gateway_id AND g.ativo=1
-            WHERE t.token_hash=%s AND t.status='ATIVO'
+            WHERE t.token_hash=%s AND t.status IN ('CADASTRADO', 'ATIVO', 'OFFLINE')
               AND t.certificate_expires_at>NOW() AND g.status<>'REVOGADO' LIMIT 1
         """, (token_hash,))
         if (not terminal or terminal.get("revogado_at")

@@ -25,7 +25,7 @@
             <dt class="col-sm-5">IP local</dt><dd class="col-sm-7"><code>{{ terminal.local_ip or '-' }}</code></dd>
             <dt class="col-sm-5">Sistema</dt><dd class="col-sm-7">{{ terminal.os or '-' }}</dd>
             <dt class="col-sm-5">Agente</dt><dd class="col-sm-7">{{ terminal.agent_version or '-' }}</dd>
-            <dt class="col-sm-5">Estado</dt><dd class="col-sm-7"><span class="badge text-bg-{% if terminal.status_exibido == 'REVOGADO' %}danger{% elif terminal.status_exibido == 'ATIVO' %}success{% elif terminal.status_exibido == 'OFFLINE' %}warning{% else %}secondary{% endif %}">{{ terminal.status_exibido }}</span></dd>
+            <dt class="col-sm-5">Estado</dt><dd class="col-sm-7"><span class="badge text-bg-{% if terminal.status_exibido == 'REVOGADO' %}danger{% elif terminal.status_exibido == 'ATIVO' %}success{% elif terminal.status_exibido == 'OFFLINE' %}warning{% else %}secondary{% endif %}">{{ 'Aguardando comunicação' if terminal.status_exibido == 'CADASTRADO' else terminal.status_exibido }}</span></dd>
             <dt class="col-sm-5">Última comunicação</dt><dd class="col-sm-7">{{ terminal.last_seen_at|datetime_br if terminal.last_seen_at else 'Nunca' }}</dd>
         </dl></div></div></div>
         <div class="col-lg-7"><div class="card border-0 shadow-sm h-100"><div class="card-body">
