@@ -1,6 +1,8 @@
 # O3Central - registro de decisoes fechadas
 
-Status: APROVADO PARA IMPLEMENTACAO em 2026-10-30.
+Registro histórico das decisões de arquitetura tomadas em 2026-10-30. A
+implementação evoluiu depois; diferenças operacionais estão registradas em
+`docs/81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md` e no código da release.
 
 Este registro encerra as escolhas arquiteturais da fase documental. Mudanca
 posterior exige atualizar o documento afetado e registrar justificativa.

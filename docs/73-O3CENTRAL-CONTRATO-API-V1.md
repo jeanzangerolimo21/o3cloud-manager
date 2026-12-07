@@ -1,6 +1,10 @@
 # O3Central integrado - contrato de API v1
 
-Status: APROVADO PARA IMPLEMENTACAO. Prefixo: `/api/o3central/v1`.
+Status: o módulo e a API estão implementados no prefixo `/api/o3central/v1`.
+Este documento preserva o contrato de desenho original e pode divergir dos
+campos/códigos implementados. Para rotas vigentes, consulte
+`docs/81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md` e
+`app/o3central/api.py`.
 
 ## Convencoes
 

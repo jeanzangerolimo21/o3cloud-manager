@@ -1,14 +1,17 @@
-# O3Cloud Central Linux Agent — laboratório
+# O3Cloud Central Linux Agent
 
-Pacote experimental para instalação em Linux com systemd.
-Não distribuir fora do laboratório. O build produz `dist/o3central-agent-linux-*.tar.gz`.
+Pacote de instalação Linux com systemd. A distribuição efetiva depende do
+estado/aprovação do artefato no Manager. O build produz
+`dist/o3central-agent-linux-*.tar.gz`.
 
 O instalador detecta Python 3.11/3.12 e, se não encontrar uma versão compatível, tenta instalá-la pelo gerenciador de pacotes da distribuição. A instalação requer root e acesso ao repositório de pacotes. O agente envia o endereço IP local da interface usada para alcançar o Manager no enrollment e em cada sincronização de política.
 
 ## Dependência
 
-O build fixa e inclui wheels para `cryptography==50.0.2` e suas dependências.
-Não há segredo embutido no pacote. O ticket é fornecido no momento da instalação.
+O build genérico fixa e inclui wheels para `cryptography==50.0.2` e suas
+dependências, sem segredo de cliente. O fluxo do Manager cria um pacote
+personalizado por ticket AGENT_LINK e inclui os dados de enrollment daquele
+ticket; trate esse pacote como credencial e não o redistribua.
 
 ## Instalação
 
@@ -27,7 +30,8 @@ tar -xzf o3central-agent-linux-*.tar.gz
 sudo ./install.sh --manager https://manager.exemplo.com
 ```
 
-O ticket é solicitado sem eco na tela; não o coloque na linha de comando.
+O pacote personalizado contém os dados de enrollment daquele ticket; proteja o
+arquivo e não o reutilize ou distribua além do limite emitido.
 O instalador cria o usuário de sistema `o3central`, instala dependências offline
 e grava a identidade em `/etc/o3cloud-central` com permissão restrita.
 
@@ -42,10 +46,5 @@ O agente cria localmente uma chave ECDSA P-256, envia somente a chave pública,
 valida o certificado assinado pela CA recebida, grava a identidade com modo
 `0600` e inicia consultas periódicas de política.
 
-## Limites do protótipo
-
-O fluxo Linux de laboratório implementa enrollment, sincronização, listener
-local em `127.0.0.1` e túnel TCP direto com gateway Linux por TLS mútuo. O agente
-Windows também está em desenvolvimento para laboratório. A homologação
-funcional/negativa e a assinatura dos artefatos permanecem pendentes. Não use
-estes pacotes em produção.
+Para operação, remoção e diagnóstico, consulte
+[`docs/81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md`](../../docs/81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md).

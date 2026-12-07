@@ -1,5 +1,10 @@
 # O3Central - build, artefatos e cadeia de fornecimento
 
+O fluxo descrito neste documento evoluiu para builds personalizados via
+Windows Build Worker e instaladores de agent como serviço. Este é o registro
+das decisões de artefatos; para operar a implementação atual, use
+`docs/81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md`.
+
 ## Objetivo
 
 Produzir agentes Windows/Linux e pacote pfSense de forma reproduzivel,
@@ -32,21 +37,14 @@ identidades nem tokens de clientes. Cada versão é imutável: altere a versão 
 manifesto e o nome do arquivo antes de gerar um pacote diferente.
 
 O usuário inicia a emissão pela ação do gateway, em Gerar agente ou Ticket
-pfSense. Selecionar Linux e Windows cria dois tickets independentes, com tokens
-e limites de instalações próprios. A página final apresenta cada token e o
-download correspondente. O menu de tickets é o histórico; não é necessário
-alternar para a área de instaladores durante a criação.
+pfSense. Selecionar Linux e Windows cria tickets independentes, com tokens e
+limites próprios. O Manager gera o pacote personalizado Linux e enfileira o
+build Windows por ticket. O executável Inno Setup instala o agent como serviço
+Windows; o worker de build é uma VM Windows separada. Consulte os READMEs em
+`agents/linux`, `agents/windows` e `agents/windows/build-worker`, além do guia
+operacional atual.
 
-O instalador Windows de laboratório é um único executável Inno Setup gerado por
-`agents/windows/build-installer.ps1` em runner Windows (ou por GitHub Actions).
-O assistente solicita a URL HTTPS do Manager; o enrollment solicita o token
-temporário. Exige Windows x64, Python 3.12 (winget quando disponível) e acesso
-à internet para instalar a dependência Python fixada. A instalação cria uma
-tarefa agendada como SYSTEM. O executável ainda é candidato sem Authenticode;
-não deve ser distribuído a clientes até receber assinatura e passar pela
-homologação prática em Windows.
-
-## Fontes aproveitadas do prototipo
+## Fontes aproveitadas do prototipo (histórico)
 
 - scripts de build Windows e Linux;
 - empacotamento pfSense;
@@ -54,9 +52,8 @@ homologação prática em Windows.
 - controles de release e verificacao de artefatos;
 - testes de instalacao, remocao e interoperabilidade.
 
-Esses arquivos serao revisados e importados para uma area claramente delimitada
-do repositorio. Outros binarios gerados nao devem ser commitados sem politica
-explicita.
+Esses componentes foram revisados e integrados em `agents/`. Esta seção registra
+a origem histórica, não uma tarefa pendente.
 
 ## Pipeline
 

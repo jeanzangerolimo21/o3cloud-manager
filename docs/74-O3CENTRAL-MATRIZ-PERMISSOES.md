@@ -1,5 +1,9 @@
 # O3Central integrado - matriz de permissoes
 
+Esta matriz resume o comportamento atual da release. A atribuição efetiva é
+configurável por usuário/perfil no Manager; a autorização é validada nas rotas,
+mesmo quando um botão não aparece na interface.
+
 ## Chaves de menu
 
 | Chave | Leitura | Edicao |
@@ -11,8 +15,10 @@
 | o3central_instaladores | listar tickets sem token | gerar e revogar tickets/downloads |
 | o3central_configuracoes | ver parâmetros não secretos | alterar configurações e revelar segredos com auditoria |
 
-Rotacao de identidade, revogacao de gateway/terminal e exclusao logica exigem
-EDICAO mais um perfil autorizado a operacoes sensiveis: ADMIN ou OPERACOES.
+Edição em uma área O3Central ou no menu Implantação (para rotas mapeadas)
+permite as respectivas operações. Exclusão requer perfil ADMIN ou edição de
+Implantação. Configurações/segredos têm permissão própria e não são concedidos
+automaticamente a Implantação.
 
 ## Matriz por acao
 
@@ -21,17 +27,23 @@ EDICAO mais um perfil autorizado a operacoes sensiveis: ADMIN ou OPERACOES.
 | Ver dashboard | L | - | - | - | - | nao |
 | Ver gateway | - | L | - | - | - | nao |
 | Criar/editar gateway | - | E | - | - | - | nao |
-| Rotacionar/revogar gateway | - | E | - | - | - | sim |
+| Revogar gateway | - | E | - | - | - | edição da área |
 | Ver/criar servico | - | L | L/E | - | - | nao |
-| Inativar servico em uso | - | - | E | - | - | sim |
+| Editar serviço | - | - | E | - | - | não |
 | Ver terminal | - | - | - | L | - | nao |
-| Alterar concessoes | - | - | L | E | - | sim |
-| Revogar terminal | - | - | - | E | - | sim |
+| Alterar concessões | - | - | - | E | - | não |
+| Revogar terminal | - | - | - | E | - | edição da área |
 | Gerar ticket | - | L | L | - | E | sim |
-| Revogar ticket | - | - | - | - | E | sim |
+| Revogar ticket | - | - | - | - | E | edição da área |
+| Excluir registro revogado | - | E* | - | E* | E* | ADMIN ou Implantação |
 | Ver auditoria | permissao de auditoria existente | | | | | nao |
 
 L = LEITURA; E = EDICAO.
+
+`E*` é condicionado à permissão de exclusão. Usuários com somente leitura podem
+consultar listagens/detalhes permitidos, sem ações de escrita. O grupo
+Implantação é alternativa de edição para gateways, serviços, terminais e
+instaladores em rotas explicitamente mapeadas.
 
 ## Regras contextuais
 
@@ -48,17 +60,15 @@ L = LEITURA; E = EDICAO.
 - APIs de maquina nao usam perfis de usuario; usam identidade propria e escopo
   fixo do gateway/terminal.
 
-## Seeds iniciais
+## Atribuição inicial e exceções
 
-- ADMIN: todas as chaves em EDICAO.
-- DIRETORIA: dashboard em LEITURA; demais acessos somente por configuracao
-  explicita posterior.
-- OPERACOES: todas as chaves O3Central em EDICAO.
-- SUPORTE: dashboard e terminais em LEITURA.
-- outros perfis: sem acesso por padrao.
+- ADMIN: acesso administrativo amplo conforme as permissões do Manager.
+- Os demais perfis/grupos recebem acesso conforme configuração da instalação;
+  verifique as permissões efetivas no painel antes de conceder operação.
+- Implantação tem alternativas de edição nas rotas indicadas no código
+  `app/core/access_control.py`.
 
-Seeds devem usar `INSERT ... SELECT ... WHERE NOT EXISTS` ou upsert seguro, sem
-sobrescrever personalizacoes de perfis existentes em atualizacoes futuras.
+Seeds de migrations não devem sobrescrever personalizações existentes.
 
 ## Eventos de auditoria
 

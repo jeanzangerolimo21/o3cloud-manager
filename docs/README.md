@@ -2,9 +2,9 @@
 
 # Documentação Oficial
 
-Versão: 1.0
+Versão: 1.1
 
-Última atualização: Agosto/2026
+Última atualização: Dezembro/2026
 
 Status: Oficial
 
@@ -107,6 +107,13 @@ Verificar se a tarefa pode realmente ser considerada concluída.
 ---
 
 # Documentação Complementar
+
+## O3Cloud Central
+
+- `81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md` — referência atual para
+  arquitetura, operação, agentes, gateways, worker, permissões e diagnóstico.
+- `72` a `80` — modelo, contrato original, decisões, homologação e runbooks;
+  alguns são registros históricos e apontam para o guia atual.
 
 Após compreender os documentos principais, consultar quando necessário:
 

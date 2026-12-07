@@ -1,4 +1,4 @@
-# O3Cloud Central Agent para Windows — candidato de laboratório
+# O3Cloud Central Agent para Windows
 
 O instalador pode ser genérico ou personalizado para um ticket AGENT_LINK. O
 personalizado recebe `ManagerUrl` e `EnrollmentTicket` no build, não pede esses

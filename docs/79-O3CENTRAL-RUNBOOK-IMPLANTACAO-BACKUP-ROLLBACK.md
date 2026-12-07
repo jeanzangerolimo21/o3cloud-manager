@@ -1,7 +1,8 @@
 # O3Central - runbook de implantacao, backup e rollback
 
-Este runbook e uma especificacao; comandos definitivos serao preenchidos depois
-da implementacao e ensaiados em homologacao.
+Este runbook cobre deploy e recuperação do Manager. O O3Central já está
+implementado; comandos específicos de PKI, worker, agentes, gateways e Nginx
+estão em `docs/81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md`.
 
 ## Pre-implantacao
 

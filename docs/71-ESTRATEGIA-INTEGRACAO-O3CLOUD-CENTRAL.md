@@ -1,5 +1,9 @@
 # Estrategia de integracao do O3Cloud Central ao O3Cloud Manager
 
+Documento de estratégia original, anterior à implementação. O módulo já está
+integrado e operacional; procedimentos atuais estão em
+[`81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md`](81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md).
+
 ## 1. Estado da decisao
 
 O prototipo O3Cloud Central comprovou a viabilidade tecnica e funcional do

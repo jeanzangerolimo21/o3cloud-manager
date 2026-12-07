@@ -1,6 +1,8 @@
 # O3Central integrado - modelo fisico de dados
 
-Status: APROVADO PARA IMPLEMENTACAO. Nenhuma migration foi criada nesta etapa.
+Status: implementado. Este modelo é o desenho inicial; migrations 139–143
+foram aplicadas. Consulte `docs/81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md`
+para o estado e os procedimentos atuais.
 
 ## Dependencias existentes
 

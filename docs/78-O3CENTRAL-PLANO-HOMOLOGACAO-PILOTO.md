@@ -1,5 +1,9 @@
 # O3Central - plano de homologacao e cliente piloto
 
+Roteiro de validação, não declaração de que todos os itens foram executados.
+Registre status, data e evidências por item. Os fluxos atuais de instalação e
+diagnóstico estão em `docs/81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md`.
+
 ## Pre-condicoes
 
 - backup e restore do Manager testados;

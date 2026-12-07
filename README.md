@@ -2,14 +2,15 @@
 
 > Plataforma de Gestão Operacional, Financeira e de Infraestrutura da O3Cloud.
 
-Versao estavel de producao: **v1.2.11**
+Versao estavel publicada: **v1.2.18**
 
 Historico recente: [`docs/68-RELEASES-1.2.7-A-1.2.11-HARDENING.md`](docs/68-RELEASES-1.2.7-A-1.2.11-HARDENING.md)
 
-Proxima evolucao planejada: integracao nativa do O3Cloud Central ao menu
-Operacoes. A arquitetura aprovada, o modelo de dados, a API, as permissoes e os
-runbooks estao consolidados em
-[`docs/71-ESTRATEGIA-INTEGRACAO-O3CLOUD-CENTRAL.md`](docs/71-ESTRATEGIA-INTEGRACAO-O3CLOUD-CENTRAL.md).
+O O3Cloud Central está implementado como módulo integrado para administrar
+gateways pfSense, agents Windows/Linux, serviços TCP, tickets de enrollment e
+builds Windows por worker isolado. Consulte o
+[`guia operacional do O3Cloud Central`](docs/81-O3CENTRAL-GUIA-OPERACIONAL-IMPLEMENTADO.md)
+e o [histórico de releases](docs/68-RELEASES-1.2.7-A-1.2.11-HARDENING.md).
 
 ---
 
