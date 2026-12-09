@@ -468,6 +468,7 @@ class AuthConfigService:
             "auditoria": cls.repository.listar_auditoria(filtros, filtros.get("limite")),
             "acoes": [item.get("acao") for item in cls.repository.listar_acoes_auditoria()],
             "entidades": [item.get("entidade") for item in cls.repository.listar_entidades_auditoria()],
+            "retencao_auditoria": cls.repository.configuracao_retencao_auditoria(),
         }
 
     @classmethod
@@ -564,6 +565,7 @@ class AuthConfigService:
         return {
             "origem": "LOCAL",
             "status": "CONVIDADO",
+            "acesso_wiki": False,
             "alertas_operacao_periodicidade": "DIARIA",
             "alertas_operacao_horario": "08:00",
         }
@@ -608,6 +610,12 @@ class AuthConfigService:
         payload["updated_by"] = usuario_email or "sistema"
         cls.repository.atualizar_usuario(usuario_id, payload)
         cls._sincronizar_agenda(usuario_id, payload.get("possui_agenda"), usuario_email)
+        if existente.get("acesso_wiki") and (not payload.get("acesso_wiki") or payload.get("status") != "ATIVO"):
+            try:
+                from app.wiki.repository import WikiRepository
+                WikiRepository.invalidar_leituras_usuario(usuario_id)
+            except Exception:
+                pass
         cls._auditar(usuario_email, "USUARIO_ATUALIZADO", "auth_usuarios", usuario_id, payload["email"])
 
     @classmethod
@@ -930,6 +938,7 @@ class AuthConfigService:
             "externo_id": cls._texto(dados.get("externo_id")),
             "senha_hash": None,
             "possui_agenda": cls._flag(dados, "possui_agenda"),
+            "acesso_wiki": cls._flag(dados, "acesso_wiki"),
             "exigir_2fa": cls._flag(dados, "exigir_2fa"),
             "two_factor_metodo": metodo_2fa,
             "receber_alertas_operacao": cls._flag(dados, "receber_alertas_operacao"),

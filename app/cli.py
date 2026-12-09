@@ -42,6 +42,20 @@ def init_cli(app):
     app.cli.add_command(o3central_pki_init_command)
     app.cli.add_command(o3central_pki_status_command)
     app.cli.add_command(o3central_jobs_command)
+    app.cli.add_command(auditoria_processar_retencao_command)
+
+
+@click.command("auditoria-processar-retencao")
+@with_appcontext
+@click.option("--limite", default=100, show_default=True, help="Máximo de eventos enviados ao destino externo por execução.")
+def auditoria_processar_retencao_command(limite):
+    """Envia eventos pendentes por GELF HTTPS ou aplica a retenção local configurada."""
+    from app.configuracoes.auditoria_retencao_service import AuditoriaRetencaoService
+    try:
+        resultado = AuditoriaRetencaoService.processar(limite)
+    except Exception as erro:
+        raise click.ClickException(f"Falha ao processar retenção da auditoria: {type(erro).__name__}") from erro
+    click.echo("Auditoria: " + ", ".join(f"{chave}={valor}" for chave, valor in resultado.items()))
 
 
 @click.command("o3central-pki-init")

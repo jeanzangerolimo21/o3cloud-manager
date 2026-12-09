@@ -1,0 +1,39 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">
+    {% include "components/page_header.html" %}
+    {% set editing = departamento_edicao if departamento_edicao is defined else none %}
+    {% if pode_editar('wiki') %}<div class="card border-0 shadow-sm mb-4"><div class="card-header bg-white"><strong>{{ 'Editar departamento' if editing else 'Novo departamento da Wiki' }}</strong></div><div class="card-body"><form method="post" action="{{ url_for('wiki.editar_departamento',department_id=editing.id) if editing else url_for('wiki.departamentos') }}" class="row g-3">
+        <div class="col-md-4"><label class="form-label">Nome <span class="text-danger">*</span></label><input class="form-control" name="nome" maxlength="120" required value="{{ editing.nome if editing else '' }}"></div><div class="col-md-4"><label class="form-label">Identificador (opcional)</label><input class="form-control" name="slug" maxlength="140" value="{{ editing.slug if editing else '' }}"></div><div class="col-md-4"><label class="form-label" for="wiki-department-order">Ordem de exibição</label><input id="wiki-department-order" class="form-control" type="number" name="ordem" value="{{ editing.ordem if editing else 0 }}"><div class="form-text">Define a posição do departamento nas listas e seletores da Wiki. Números menores aparecem primeiro; em caso de empate, a ordem é alfabética. Pode manter 0 se não precisar priorizar.</div></div>
+        <div class="col-md-6"><label class="form-label">Descrição <span class="text-danger">*</span></label><textarea class="form-control" name="descricao" rows="2" required>{{ editing.descricao if editing else '' }}</textarea><div class="form-text">Resuma a finalidade ou a área de atuação do departamento.</div></div><div class="col-md-6"><label class="form-label">Objetivo</label><textarea class="form-control" name="objetivo" rows="2">{{ editing.objetivo if editing else '' }}</textarea></div>
+        <div class="col-md-4"><label class="form-label">Gestor <span class="text-danger">*</span></label><select class="form-select" name="gestor_user_id" required><option value="">Selecione um gestor</option>{% for u in usuarios %}<option value="{{ u.id }}" {% if editing and editing.gestor_user_id == u.id %}selected{% endif %}>{{ u.nome }} · {{ u.email or u.id }}</option>{% endfor %}</select></div><div class="col-md-4"><label class="form-label">Substituto</label><select class="form-select" name="substituto_user_id"><option value="">Não definido</option>{% for u in usuarios %}<option value="{{ u.id }}" {% if editing and editing.substituto_user_id == u.id %}selected{% endif %}>{{ u.nome }} · {{ u.email or u.id }}</option>{% endfor %}</select></div><div class="col-md-4"><label class="form-label">Indicadores descritivos</label><textarea class="form-control" name="indicadores" rows="2">{{ editing.indicadores if editing else '' }}</textarea><div class="form-text">Registre métricas usadas para acompanhar a área, como prazo médio de atendimento ou volume de solicitações.</div></div>
+        <div class="col-md-6"><label class="form-label">Canais de comunicação</label><textarea class="form-control" name="canais" rows="2">{{ editing.canais if editing else '' }}</textarea></div><div class="col-md-6"><label class="form-label">Ferramentas</label><textarea class="form-control" name="ferramentas" rows="2">{{ editing.ferramentas if editing else '' }}</textarea></div>
+        <div class="col-12"><label class="form-label">Integrantes <span class="text-danger">*</span></label><div class="form-text mb-2">Selecione pelo menos uma pessoa. O gestor pode também ser selecionado como integrante.</div><div class="row row-cols-1 row-cols-md-3 g-2">{% for u in usuarios %}<div class="col"><label class="form-check border rounded p-2 ps-5"><input class="form-check-input" type="checkbox" name="membros" value="{{ u.id }}" {% if editing and u.id in membros_selecionados %}checked{% endif %}><span class="form-check-label">{{ u.nome }}</span></label></div>{% else %}<span class="text-muted">Nenhum usuário ativo.</span>{% endfor %}</div></div>
+        {% if editing %}<div class="col-md-4"><label class="form-label">Situação</label><select class="form-select" name="ativo"><option value="1" {% if editing.ativo %}selected{% endif %}>Ativo</option><option value="0" {% if not editing.ativo %}selected{% endif %}>Inativo</option></select><div class="form-text">Inativar preserva os artigos e vínculos históricos.</div></div>{% endif %}
+        <div class="col-12 text-end"><a href="{{ url_for('wiki.departamentos') }}" class="btn btn-outline-secondary">Cancelar</a> <button class="btn btn-primary"><i class="bi bi-save"></i> {{ 'Salvar alterações' if editing else 'Cadastrar' }}</button></div>
+    </form></div></div>{% endif %}
+    <div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Departamento</th><th>Gestor</th><th>Substituto</th><th>Membros</th><th>Artigos</th><th>Status</th><th>Ações</th></tr></thead><tbody>{% for d in departamentos %}<tr><td><strong>{{ d.nome }}</strong><div class="small text-muted">{{ d.descricao or '' }}</div></td><td>{{ d.gestor_nome or '-' }}</td><td>{{ d.substituto_nome or '-' }}</td><td>{{ d.total_membros }}</td><td>{{ d.total_artigos }}</td><td>{{ 'Ativo' if d.ativo else 'Inativo' }}</td><td><div class="d-flex gap-1"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('wiki.visualizar_departamento',department_id=d.id) }}" title="Visualizar"><i class="bi bi-eye"></i></a>{% if pode_editar('wiki') %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('wiki.editar_departamento',department_id=d.id) }}" title="Editar"><i class="bi bi-pencil"></i></a>{% if d.ativo %}<form method="post" action="{{ url_for('wiki.excluir_departamento',department_id=d.id) }}" onsubmit="return confirm('Excluir este departamento? Se houver artigos, atividades RACI ou trilhas vinculadas, será necessário inativá-lo pela edição para preservar esses vínculos.')"><button class="btn btn-sm btn-outline-danger" title="Excluir"><i class="bi bi-trash"></i></button></form>{% endif %}{% endif %}</div></td></tr>{% else %}<tr><td colspan="7" class="text-center text-muted py-4">Nenhum departamento cadastrado.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.querySelector('form[action*="departamentos"]');
+    if (!form) return;
+    const membros = Array.from(form.querySelectorAll('input[name="membros"]'));
+    const validarMembros = function () {
+        const selecionado = membros.some(function (item) { return item.checked; });
+        membros.forEach(function (item) { item.setCustomValidity(''); });
+        if (!selecionado && membros.length) {
+            membros[0].setCustomValidity('Selecione pelo menos um integrante do departamento.');
+        }
+        return selecionado;
+    };
+    form.addEventListener('submit', function (event) {
+        if (!validarMembros()) {
+            event.preventDefault();
+            membros[0].reportValidity();
+        }
+    });
+    membros.forEach(function (item) { item.addEventListener('change', validarMembros); });
+});
+</script>
+{% endblock %}

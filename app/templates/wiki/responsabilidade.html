@@ -1,0 +1,15 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">
+    {% include "components/page_header.html" %}
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+        <div class="d-flex flex-wrap gap-3 align-items-center mb-3"><span class="badge text-bg-light border">{{ atividade.status }}</span>{% if atividade.aprovador_nome %}<span class="small text-muted">Aprovado por {{ atividade.aprovador_nome }}</span>{% endif %}</div>
+        <h2 class="h6 fw-bold">Descrição da atividade</h2><p class="text-muted mb-0">{{ atividade.descricao or 'Não há uma descrição cadastrada.' }}</p>
+        {% if atividade.artigo_codigo or atividade.artigo_titulo %}<hr><div class="small text-muted">Artigo relacionado</div><div>{{ atividade.artigo_codigo or '' }} {{ atividade.artigo_titulo or '' }}</div>{% endif %}
+    </div></div>
+    <div class="card border-0 shadow-sm"><div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Departamentos e papéis</h2></div><div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Papel</th><th>Significado</th><th>Departamento</th></tr></thead><tbody>
+        {% set papel_descricao = {'R':'Responsável pela execução','A':'Responsável final pela decisão','C':'Consultado durante a atividade','I':'Informado sobre a atividade'} %}
+        {% for item in atividade.roles %}<tr><td><span class="badge text-bg-light border">{{ item.role }}</span></td><td>{{ papel_descricao.get(item.role, item.role) }}</td><td>{{ item.department_name }}</td></tr>{% else %}<tr><td colspan="3" class="text-center text-muted py-4">Nenhum papel associado a esta atividade.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+{% endblock %}

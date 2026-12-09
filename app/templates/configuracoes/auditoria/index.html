@@ -4,6 +4,32 @@
 <div class="container-fluid">
     {% include "components/page_header.html" %}
 
+    {% if pode_editar('auditoria') %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white"><strong>Retenção de auditoria</strong></div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('configuracoes.auditoria') }}" class="row g-3 align-items-end" id="audit-retention-form">
+                <div class="col-md-3"><label class="form-label" for="audit-retention-days">Período</label>
+                    <select class="form-select" name="retencao_dias" id="audit-retention-days">
+                        {% for dias in [15, 30, 60, 90, 180, 360] %}<option value="{{ dias }}" {% if retencao_auditoria.retencao_dias|int == dias %}selected{% endif %}>{{ dias }} dias</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3"><label class="form-label" for="audit-retention-destination">Destino</label>
+                    <select class="form-select" name="destino" id="audit-retention-destination">
+                        <option value="LOCAL" {% if retencao_auditoria.destino == 'LOCAL' %}selected{% endif %}>Armazenamento local</option>
+                        <option value="EXTERNO" {% if retencao_auditoria.destino == 'EXTERNO' %}selected{% endif %}>Graylog/GELF HTTPS externo</option>
+                    </select>
+                </div>
+                <div class="col-md-4" id="audit-external-endpoint-wrap"><label class="form-label" for="audit-external-endpoint">URL do receptor GELF</label><input class="form-control" type="url" name="endpoint_externo" id="audit-external-endpoint" value="{{ retencao_auditoria.endpoint_externo or '' }}" placeholder="https://graylog.interno:12201/gelf"><div class="form-text">A conexão exige HTTPS e valida o certificado. Eventos só são marcados como enviados após resposta HTTP 2xx.</div></div>
+                <div class="col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-save"></i> Salvar</button></div>
+            </form>
+            <div class="alert alert-info py-2 mt-3 mb-0 small">Para 180 e 360 dias, os eventos são enviados por GELF HTTPS e removidos do armazenamento local após resposta HTTP 2xx. O prazo de retenção também precisa estar configurado no Graylog ou destino receptor.</div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-secondary py-2">Retenção configurada: {{ retencao_auditoria.retencao_dias }} dias · {{ 'Graylog/GELF HTTPS externo' if retencao_auditoria.destino == 'EXTERNO' else 'armazenamento local' }}.</div>
+    {% endif %}
+
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" class="row g-3 align-items-end">
@@ -28,7 +54,7 @@
     </div>
 
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between"><strong>Eventos</strong><small class="text-muted">Retenção automática: 30 dias</small></div>
+        <div class="card-header bg-white d-flex justify-content-between"><strong>Eventos</strong><small class="text-muted">Retenção configurada: {{ retencao_auditoria.retencao_dias }} dias · {{ 'externa' if retencao_auditoria.destino == 'EXTERNO' else 'local' }}</small></div>
         <div class="table-responsive">
             <table class="table align-middle mb-0">
                 <thead class="table-light"><tr><th>Data</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>IP</th><th>Detalhes</th></tr></thead>
@@ -43,4 +69,21 @@
         </div>
     </div>
 </div>
+<script>
+(function(){
+    const destino = document.getElementById('audit-retention-destination');
+    const prazo = document.getElementById('audit-retention-days');
+    const endpoint = document.getElementById('audit-external-endpoint-wrap');
+    function atualizar(){
+        if (!destino || !prazo || !endpoint) return;
+        const externo = destino.value === 'EXTERNO';
+        endpoint.hidden = !externo;
+        Array.from(prazo.options).forEach(op => { op.disabled = !externo && Number(op.value) > 90; });
+        if (!externo && Number(prazo.value) > 90) prazo.value = '30';
+    }
+    if (destino) destino.addEventListener('change', atualizar);
+    if (prazo) prazo.addEventListener('change', atualizar);
+    atualizar();
+})();
+</script>
 {% endblock %}

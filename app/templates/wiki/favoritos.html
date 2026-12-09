@@ -1,0 +1,6 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">{% include "components/page_header.html" %}<div class="card border-0 shadow-sm"><div class="list-group list-group-flush">
+{% for artigo in artigos %}<a class="list-group-item list-group-item-action py-3" href="{{ url_for('wiki.visualizar_artigo',article_id=artigo.id) }}"><strong>{{ artigo.titulo }}</strong><div class="small text-muted">{{ artigo.codigo }} · {{ artigo.departamento or 'Institucional' }} · v{{ artigo.versao }}</div></a>{% else %}<div class="list-group-item text-center text-muted py-5">Você ainda não favoritou artigos.</div>{% endfor %}
+</div></div></div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">{% include "components/page_header.html" %}<div class="card border-0 shadow-sm"><div class="list-group list-group-flush">
+{% for leitura in leituras %}<div class="list-group-item py-3 d-flex justify-content-between align-items-center gap-3"><div><a class="fw-semibold" href="{{ url_for('wiki.visualizar_artigo',article_id=leitura.article_id) }}">{{ leitura.titulo }}</a><div class="small text-muted">{{ leitura.codigo }} · v{{ leitura.numero }}{% if leitura.due_at %} · Prazo {{ leitura.due_at|date_br }}{% endif %}</div></div><form method="post" action="{{ url_for('wiki.confirmar_leitura',version_id=leitura.version_id) }}"><button class="btn btn-sm btn-primary">Confirmar ciência</button></form></div>{% else %}<div class="list-group-item text-center text-muted py-5">Nenhuma leitura pendente.</div>{% endfor %}
+</div></div></div>
+{% endblock %}

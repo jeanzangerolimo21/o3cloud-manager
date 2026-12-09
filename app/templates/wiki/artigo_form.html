@@ -1,0 +1,44 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">
+    {% include "components/page_header.html" %}
+    <form method="post" class="card border-0 shadow-sm" id="wiki-article-form">
+        <div class="card-body row g-3">
+            {% if not versao %}
+            <div class="col-md-4"><label class="form-label">Tipo</label><select class="form-select" name="tipo">{% for tipo in ['PROCESSO','POP','POLITICA','MANUAL','FAQ','COMUNICADO','MODELO','INSTITUCIONAL','ONBOARDING'] %}<option value="{{ tipo }}">{{ tipo|replace('_',' ')|title }}</option>{% endfor %}</select></div>
+            <div class="col-md-4"><label class="form-label">Departamento</label><select class="form-select" name="department_id"><option value="">Institucional / geral</option>{% for d in departamentos %}<option value="{{ d.id }}">{{ d.nome }}</option>{% endfor %}</select></div>
+            <div class="col-md-4"><label class="form-label">Categoria</label><select class="form-select" name="category_id"><option value="">Sem categoria</option>{% for c in categorias %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</select></div>
+            {% endif %}
+            <div class="col-md-8"><label class="form-label">Título</label><input class="form-control" name="titulo" maxlength="240" required value="{{ versao.titulo if versao else artigo.get('titulo','') }}"></div>
+            <div class="col-md-4"><label class="form-label">Revisar em</label><input class="form-control" type="date" name="data_revisao" value="{{ versao.data_revisao if versao and versao.data_revisao else '' }}"></div>
+            <div class="col-12"><label class="form-label">Resumo</label><textarea class="form-control" name="resumo" rows="2" maxlength="1000">{{ versao.resumo if versao else artigo.get('resumo','') }}</textarea></div>
+            <div class="col-12"><label class="form-label">Conteúdo</label>
+                <div class="btn-toolbar gap-1 mb-2" role="toolbar" aria-label="Formatação do texto">
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-command="bold" title="Negrito"><i class="bi bi-type-bold"></i></button><button class="btn btn-sm btn-outline-secondary" type="button" data-command="italic" title="Itálico"><i class="bi bi-type-italic"></i></button><button class="btn btn-sm btn-outline-secondary" type="button" data-command="insertUnorderedList" title="Lista"><i class="bi bi-list-ul"></i></button>
+                </div>
+                <div id="wiki-editor" class="form-control" contenteditable="true" role="textbox" aria-multiline="true" style="min-height:320px;overflow:auto">{{ versao.conteudo_html|safe if versao else '' }}</div>
+                <textarea name="conteudo_html" id="wiki-content" hidden></textarea>
+                <div class="form-text">O servidor remove scripts, iframes, estilos e atributos perigosos antes de salvar.</div>
+            </div>
+            <div class="col-12"><details class="border rounded p-3"><summary class="fw-semibold">Campos estruturados de processo / POP</summary><div class="row g-3 mt-1">
+                {% set dados_processo = versao if versao else artigo %}
+                <div class="col-md-6"><label class="form-label">Objetivo</label><textarea class="form-control" name="processo_objetivo" rows="2" maxlength="12000">{{ dados_processo.get('processo_objetivo','') or '' }}</textarea></div>
+                <div class="col-md-6"><label class="form-label">Escopo</label><textarea class="form-control" name="processo_escopo" rows="2" maxlength="12000">{{ dados_processo.get('processo_escopo','') or '' }}</textarea></div>
+                <div class="col-md-6"><label class="form-label">Pré-requisitos</label><textarea class="form-control" name="processo_pre_requisitos" rows="2" maxlength="12000">{{ dados_processo.get('processo_pre_requisitos','') or '' }}</textarea></div>
+                <div class="col-md-6"><label class="form-label">Entradas</label><textarea class="form-control" name="processo_entradas" rows="2" maxlength="12000">{{ dados_processo.get('processo_entradas','') or '' }}</textarea></div>
+                <div class="col-md-6"><label class="form-label">Etapas numeradas</label><textarea class="form-control" name="processo_etapas" rows="5" maxlength="50000" placeholder="1. Etapa inicial&#10;2. Próxima etapa">{{ dados_processo.get('processo_etapas','') or '' }}</textarea></div>
+                <div class="col-md-6"><label class="form-label">Responsáveis</label><textarea class="form-control" name="processo_responsaveis" rows="5" maxlength="12000">{{ dados_processo.get('processo_responsaveis','') or '' }}</textarea></div>
+                <div class="col-md-6"><label class="form-label">Saídas</label><textarea class="form-control" name="processo_saidas" rows="2" maxlength="12000">{{ dados_processo.get('processo_saidas','') or '' }}</textarea></div>
+                <div class="col-md-6"><label class="form-label">Exceções</label><textarea class="form-control" name="processo_excecoes" rows="2" maxlength="12000">{{ dados_processo.get('processo_excecoes','') or '' }}</textarea></div>
+                <div class="col-md-6"><label class="form-label">Escalonamento</label><textarea class="form-control" name="processo_escalonamento" rows="2" maxlength="12000">{{ dados_processo.get('processo_escalonamento','') or '' }}</textarea></div>
+                <div class="col-md-6"><label class="form-label">Referências</label><textarea class="form-control" name="processo_referencias" rows="2" maxlength="12000">{{ dados_processo.get('processo_referencias','') or '' }}</textarea></div>
+            </div></details></div>
+            <div class="col-12 text-end"><a class="btn btn-outline-secondary" href="{{ url_for('wiki.gestao') }}">Cancelar</a><button class="btn btn-primary"><i class="bi bi-save"></i> Salvar rascunho</button></div>
+        </div>
+    </form>
+    {% if versao %}<div class="card border-0 shadow-sm mt-3"><div class="card-body"><h5>Anexos do rascunho</h5><form method="post" enctype="multipart/form-data" action="{{ url_for('wiki.upload_anexo',version_id=versao.id) }}" class="row g-2 align-items-end"><div class="col-md-9"><label class="form-label">Arquivo (máximo 50 MB)</label><input class="form-control" type="file" name="arquivo" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.gif,.webp" required></div><div class="col-md-3"><button class="btn btn-outline-primary w-100"><i class="bi bi-paperclip"></i> Enviar anexo</button></div></form><ul class="mt-3 mb-0">{% for anexo in anexos %}<li>{{ anexo.nome_original }} <span class="small text-muted">({{ (anexo.tamanho / 1048576)|round(2) }} MB)</span></li>{% else %}<li class="text-muted">Nenhum anexo neste rascunho.</li>{% endfor %}</ul></div></div>{% endif %}
+</div>
+<script>
+(function(){const editor=document.getElementById('wiki-editor'), hidden=document.getElementById('wiki-content'), form=document.getElementById('wiki-article-form');document.querySelectorAll('[data-command]').forEach(button=>button.addEventListener('click',()=>{editor.focus();document.execCommand(button.dataset.command,false,null)}));form.addEventListener('submit',()=>{hidden.value=editor.innerHTML})})();
+</script>
+{% endblock %}

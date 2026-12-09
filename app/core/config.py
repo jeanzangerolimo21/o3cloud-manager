@@ -64,3 +64,4 @@ class Config:
     TRUST_PROXY = os.getenv("TRUST_PROXY", "0") != "0"
     PROXY_FIX_HOPS = int(os.getenv("PROXY_FIX_HOPS", "1"))
     COFRE_COMPARTILHAMENTO_TTL_MINUTOS = int(os.getenv("COFRE_COMPARTILHAMENTO_TTL_MINUTOS", "5"))
+    WIKI_ENABLED = os.getenv("WIKI_ENABLED", "0") == "1"

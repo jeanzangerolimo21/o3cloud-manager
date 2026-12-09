@@ -113,6 +113,9 @@ def create_app():
     from app.conhecimentos.routes import conhecimentos_bp
     app.register_blueprint(conhecimentos_bp)
 
+    from app.wiki.routes import wiki_bp
+    app.register_blueprint(wiki_bp)
+
     from app.administrativo.routes import administrativo_bp
     app.register_blueprint(administrativo_bp)
 
@@ -128,7 +131,7 @@ def create_app():
 
     @app.route("/storage/<path:filename>")
     def storage(filename):
-        if filename.replace("\\", "/").split("/", 1)[0] == "o3central":
+        if filename.replace("\\", "/").split("/", 1)[0] in {"o3central", "private"}:
             abort(404)
 
         return send_from_directory(

@@ -8,6 +8,7 @@ from flask import send_file
 from flask import request
 from flask import session
 from flask import url_for
+from urllib.parse import urlparse
 
 from app.configuracoes.auth_service import AuthConfigService
 from app.configuracoes.backup_service import BackupSistemaService
@@ -435,14 +436,43 @@ def _exigir_admin():
         abort(403)
 
 
-@configuracoes_bp.route("/auditoria")
+@configuracoes_bp.route("/auditoria", methods=["GET", "POST"])
 def auditoria():
+    if request.method == "POST":
+        _exigir_admin()
+        try:
+            dias = int(request.form.get("retencao_dias") or 30)
+            destino = (request.form.get("destino") or "LOCAL").upper()
+            endpoint = (request.form.get("endpoint_externo") or "").strip()
+            if dias not in (15, 30, 60, 90, 180, 360):
+                raise ValueError("Selecione um período de retenção válido.")
+            if destino not in ("LOCAL", "EXTERNO"):
+                raise ValueError("Selecione um destino de armazenamento válido.")
+            if dias > 90 and destino != "EXTERNO":
+                raise ValueError("Os períodos de 180 e 360 dias exigem armazenamento externo.")
+            if destino == "EXTERNO":
+                parsed = urlparse(endpoint)
+                if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+                    raise ValueError("Informe uma URL HTTPS do receptor GELF, sem credenciais embutidas.")
+            if destino == "LOCAL":
+                endpoint = ""
+            AuthConfigService.repository.salvar_retencao_auditoria(
+                dias, destino, endpoint or None, "GELF_HTTP" if destino == "EXTERNO" else None,
+                _email_usuario_logado(),
+            )
+        except ValueError as erro:
+            flash(str(erro), "danger")
+        except Exception:
+            flash("Não foi possível salvar a política de retenção da auditoria.", "danger")
+        else:
+            flash("Política de retenção da auditoria atualizada.", "success")
+        return redirect(url_for("configuracoes.auditoria"))
     contexto = AuthConfigService.contexto_auditoria(request.args)
     return render_template(
         "configuracoes/auditoria/index.html",
         **contexto,
         page_title="Auditoria",
-        page_description="Eventos dos últimos 30 dias com filtros por usuário, ação e entidade.",
+        page_description="Consulte os eventos e configure o prazo e o destino de retenção.",
         page_icon="bi-clipboard-data",
         page_button_text=None,
     )

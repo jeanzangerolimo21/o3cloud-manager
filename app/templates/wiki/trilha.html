@@ -1,0 +1,6 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">{% include "components/page_header.html" %}<p class="text-muted">{{ trilha.descricao or '' }}</p><div class="list-group shadow-sm">
+{% for passo in passos %}<div class="list-group-item d-flex justify-content-between align-items-center gap-3"><div><span class="badge text-bg-light border me-2">{{ passo.ordem }}</span><a class="fw-semibold" href="{{ url_for('wiki.visualizar_artigo',article_id=passo.article_id) }}">{{ passo.titulo }}</a><div class="small text-muted">{{ passo.codigo }}</div></div>{% if passo.status == 'COMPLETED' %}<span class="badge text-bg-success"><i class="bi bi-check-circle"></i> Concluída</span>{% else %}<form method="post" action="{{ url_for('wiki.concluir_etapa_trilha',step_id=passo.step_id) }}"><button class="btn btn-sm btn-outline-primary">Marcar concluída</button></form>{% endif %}</div>{% else %}<div class="list-group-item text-muted text-center py-4">A trilha não tem etapas disponíveis ou os artigos associados já foram substituídos.</div>{% endfor %}
+</div></div>
+{% endblock %}

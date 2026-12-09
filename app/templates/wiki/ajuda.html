@@ -1,0 +1,20 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">
+    {% include "wiki/_page_header.html" %}
+    <div class="alert alert-info border-0 shadow-sm">
+        <i class="bi bi-map me-2"></i>Use este mapa para encontrar rapidamente cada recurso. A Wiki reúne conteúdo interno aprovado, organizado para consulta e manutenção.
+    </div>
+    <div class="row g-3">
+        {% for titulo, icone, texto, destino in itens_ajuda %}
+        <div class="col-md-6 col-xl-4">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <h5><i class="bi {{ icone }} text-primary me-2"></i>{{ titulo }}</h5>
+                <p class="text-muted mb-0">{{ texto }}</p>
+                {% if destino %}<a class="btn btn-sm btn-outline-primary mt-3" href="{{ url_for(destino) }}">Abrir {{ titulo }}</a>{% endif %}
+            </div></div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

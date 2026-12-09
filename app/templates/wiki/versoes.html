@@ -1,0 +1,10 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">
+    {% include "components/page_header.html" %}
+    <div class="alert alert-info">Versões antigas são somente leitura. Restaurar cria uma nova versão em rascunho; o documento publicado permanece inalterado até nova aprovação.</div>
+    <div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Versão</th><th>Título</th><th>Status</th><th>Vigência</th><th>Atualizada</th>{% if pode_editar_wiki %}<th>Ação</th>{% endif %}</tr></thead><tbody>
+    {% for versao in versoes %}<tr><td>v{{ versao.numero }}{% if artigo.published_version_id == versao.id %}<span class="badge text-bg-success ms-1">Vigente</span>{% endif %}</td><td>{{ versao.titulo }}</td><td>{{ versao.status }}</td><td>{{ versao.data_vigencia|datetime_br if versao.data_vigencia else '-' }}</td><td>{{ versao.updated_at|datetime_br }}</td>{% if pode_editar_wiki %}<td>{% if versao.status != 'DRAFT' and not artigo.archived_at %}<form method="post" action="{{ url_for('wiki.restaurar_versao',version_id=versao.id) }}"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-counterclockwise"></i> Restaurar como rascunho</button></form>{% endif %}</td>{% endif %}</tr>{% else %}<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma versão encontrada.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+{% endblock %}

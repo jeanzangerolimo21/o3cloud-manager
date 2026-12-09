@@ -116,7 +116,7 @@ class AuthRepository(BaseRepository):
         return cls.fetch_all(
             """
             SELECT u.id, u.uuid, u.nome, u.email, u.login, u.origem, u.status,
-                   u.externo_id, u.ultimo_login_em, u.ultima_sincronizacao_em,
+                   u.externo_id, u.ultimo_login_em, u.ultima_sincronizacao_em, u.acesso_wiki,
                    u.exigir_2fa, u.two_factor_metodo, u.two_factor_configurado_em,
                    u.receber_alertas_operacao, u.alertas_operacao_periodicidade,
                    u.alertas_operacao_horario, u.alertas_operacao_ultimo_envio_em,
@@ -210,15 +210,15 @@ class AuthRepository(BaseRepository):
         return cls.execute_insert(
             """
             INSERT INTO auth_usuarios (
-                uuid, nome, email, login, origem, perfil_id, status, possui_agenda,
+                uuid, nome, email, login, origem, perfil_id, status, possui_agenda, acesso_wiki,
                 exigir_2fa, two_factor_metodo, receber_alertas_operacao,
                 alertas_operacao_periodicidade, alertas_operacao_horario,
                 externo_id, senha_hash, created_by, updated_by
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 cls.generate_uuid(), dados.get("nome"), dados.get("email"), dados.get("login"),
-                dados.get("origem"), dados.get("perfil_id"), dados.get("status"), cls.bool_to_int(dados.get("possui_agenda")),
+                dados.get("origem"), dados.get("perfil_id"), dados.get("status"), cls.bool_to_int(dados.get("possui_agenda")), cls.bool_to_int(dados.get("acesso_wiki")),
                 cls.bool_to_int(dados.get("exigir_2fa")), dados.get("two_factor_metodo") or "EMAIL",
                 cls.bool_to_int(dados.get("receber_alertas_operacao")),
                 dados.get("alertas_operacao_periodicidade") or "DIARIA",
@@ -233,14 +233,14 @@ class AuthRepository(BaseRepository):
             """
             UPDATE auth_usuarios
             SET nome=%s, email=%s, login=%s, origem=%s, perfil_id=%s,
-                status=%s, possui_agenda=%s, exigir_2fa=%s, two_factor_metodo=%s,
+                status=%s, possui_agenda=%s, acesso_wiki=%s, exigir_2fa=%s, two_factor_metodo=%s,
                 receber_alertas_operacao=%s, alertas_operacao_periodicidade=%s,
                 alertas_operacao_horario=%s, externo_id=%s, updated_by=%s
             WHERE id=%s
             """,
             (
                 dados.get("nome"), dados.get("email"), dados.get("login"), dados.get("origem"),
-                dados.get("perfil_id"), dados.get("status"), cls.bool_to_int(dados.get("possui_agenda")),
+                dados.get("perfil_id"), dados.get("status"), cls.bool_to_int(dados.get("possui_agenda")), cls.bool_to_int(dados.get("acesso_wiki")),
                 cls.bool_to_int(dados.get("exigir_2fa")), dados.get("two_factor_metodo") or "EMAIL",
                 cls.bool_to_int(dados.get("receber_alertas_operacao")),
                 dados.get("alertas_operacao_periodicidade") or "DIARIA",
@@ -601,15 +601,24 @@ class AuthRepository(BaseRepository):
 
     @classmethod
     def limpar_auditoria_antiga(cls):
-        removidos = cls.execute("DELETE FROM auth_auditoria WHERE created_at < DATE_SUB(NOW(), INTERVAL 30 DAY)")
-        cls.execute("DELETE FROM implantacao_cofre_senhas_auditoria WHERE created_at < DATE_SUB(NOW(), INTERVAL 30 DAY)")
-        return removidos
+        config = cls.fetch_one("SELECT retencao_dias, destino FROM config_auditoria_retencao WHERE id=1")
+        dias = int((config or {}).get("retencao_dias") or 30)
+        # O envio externo é processado pelo job de retenção antes da exclusão.
+        # Sem confirmação de envio, mantemos localmente os eventos.
+        if (config or {}).get("destino") == "EXTERNO":
+            return 0
+        removidos_auth = cls.execute_delete_count("DELETE FROM auth_auditoria WHERE created_at < DATE_SUB(NOW(), INTERVAL %s DAY)", (dias,))
+        removidos_cofre = cls.execute_delete_count("DELETE FROM implantacao_cofre_senhas_auditoria WHERE created_at < DATE_SUB(NOW(), INTERVAL %s DAY)", (dias,))
+        removidos_wiki = cls.execute_delete_count("DELETE FROM wiki_audit_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL %s DAY)", (dias,))
+        return removidos_auth + removidos_cofre + removidos_wiki
 
     @classmethod
     def listar_auditoria(cls, filtros=None, limite=100):
         filtros = filtros or {}
-        where = ["eventos.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)"]
-        params = []
+        config = cls.fetch_one("SELECT retencao_dias, destino FROM config_auditoria_retencao WHERE id=1") or {}
+        retencao = 1 if config.get("destino") == "EXTERNO" else int(config.get("retencao_dias") or 30)
+        where = ["eventos.created_at >= DATE_SUB(NOW(), INTERVAL %s DAY)"]
+        params = [retencao]
         if filtros.get("usuario_email"):
             where.append("eventos.usuario_email LIKE %s")
             params.append("%{}%".format(filtros["usuario_email"]))
@@ -629,18 +638,32 @@ class AuthRepository(BaseRepository):
         sql = """
             SELECT usuario_email, acao, entidade, entidade_id, detalhes, ip_origem, user_agent, created_at
             FROM (
-                SELECT usuario_email, acao, entidade, entidade_id, detalhes, ip_origem, user_agent, created_at
+                SELECT CONVERT(usuario_email USING utf8mb4) COLLATE utf8mb4_unicode_ci AS usuario_email,
+                       CONVERT(acao USING utf8mb4) COLLATE utf8mb4_unicode_ci AS acao,
+                       CONVERT(entidade USING utf8mb4) COLLATE utf8mb4_unicode_ci AS entidade, entidade_id,
+                       CONVERT(detalhes USING utf8mb4) COLLATE utf8mb4_unicode_ci AS detalhes,
+                       CONVERT(ip_origem USING utf8mb4) COLLATE utf8mb4_unicode_ci AS ip_origem,
+                       CONVERT(user_agent USING utf8mb4) COLLATE utf8mb4_unicode_ci AS user_agent, created_at
                 FROM auth_auditoria
                 UNION ALL
-                SELECT usuario_email,
-                       CONCAT('COFRE_', acao) AS acao,
-                       'cofre_senhas' AS entidade,
+                SELECT CONVERT(usuario_email USING utf8mb4) COLLATE utf8mb4_unicode_ci AS usuario_email,
+                       CONVERT(CONCAT('COFRE_', acao) USING utf8mb4) COLLATE utf8mb4_unicode_ci AS acao,
+                       'cofre_senhas' COLLATE utf8mb4_unicode_ci AS entidade,
                        cofre_senha_id AS entidade_id,
-                       detalhe AS detalhes,
-                       ip_origem,
-                       NULL AS user_agent,
+                       CONVERT(detalhe USING utf8mb4) COLLATE utf8mb4_unicode_ci AS detalhes,
+                       CONVERT(ip_origem USING utf8mb4) COLLATE utf8mb4_unicode_ci AS ip_origem,
+                       CONVERT(NULL USING utf8mb4) COLLATE utf8mb4_unicode_ci AS user_agent,
                        created_at
                 FROM implantacao_cofre_senhas_auditoria
+                UNION ALL
+                SELECT CONVERT(usuarios.email USING utf8mb4) COLLATE utf8mb4_unicode_ci AS usuario_email,
+                       CONVERT(w.action USING utf8mb4) COLLATE utf8mb4_unicode_ci AS acao,
+                       CONVERT(w.entity_type USING utf8mb4) COLLATE utf8mb4_unicode_ci AS entidade,
+                       w.entity_id AS entidade_id,
+                       CAST(w.metadata AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS detalhes,
+                       CONVERT(NULL USING utf8mb4) COLLATE utf8mb4_unicode_ci AS ip_origem,
+                       CONVERT(NULL USING utf8mb4) COLLATE utf8mb4_unicode_ci AS user_agent, w.created_at
+                FROM wiki_audit_logs w LEFT JOIN auth_usuarios usuarios ON usuarios.id=w.actor_user_id
             ) eventos
             WHERE {}
             ORDER BY eventos.created_at DESC
@@ -650,32 +673,57 @@ class AuthRepository(BaseRepository):
 
     @classmethod
     def listar_acoes_auditoria(cls):
+        config = cls.fetch_one("SELECT retencao_dias, destino FROM config_auditoria_retencao WHERE id=1") or {}
+        retencao = 1 if config.get("destino") == "EXTERNO" else int(config.get("retencao_dias") or 30)
         return cls.fetch_all(
             """
             SELECT DISTINCT acao
             FROM (
-                SELECT acao, created_at FROM auth_auditoria
+                SELECT CONVERT(acao USING utf8mb4) COLLATE utf8mb4_unicode_ci AS acao, created_at FROM auth_auditoria
                 UNION ALL
-                SELECT CONCAT('COFRE_', acao) AS acao, created_at FROM implantacao_cofre_senhas_auditoria
+                SELECT CONVERT(CONCAT('COFRE_', acao) USING utf8mb4) COLLATE utf8mb4_unicode_ci AS acao, created_at FROM implantacao_cofre_senhas_auditoria
+                UNION ALL
+                SELECT CONVERT(action USING utf8mb4) COLLATE utf8mb4_unicode_ci AS acao, created_at FROM wiki_audit_logs
             ) eventos
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+            WHERE created_at >= DATE_SUB(NOW(), INTERVAL %s DAY)
             ORDER BY acao ASC
-            """
+            """, (retencao,)
         )
 
     @classmethod
     def listar_entidades_auditoria(cls):
+        config = cls.fetch_one("SELECT retencao_dias, destino FROM config_auditoria_retencao WHERE id=1") or {}
+        retencao = 1 if config.get("destino") == "EXTERNO" else int(config.get("retencao_dias") or 30)
         return cls.fetch_all(
             """
             SELECT DISTINCT entidade
             FROM (
-                SELECT entidade, created_at FROM auth_auditoria
+                SELECT CONVERT(entidade USING utf8mb4) COLLATE utf8mb4_unicode_ci AS entidade, created_at FROM auth_auditoria
                 UNION ALL
-                SELECT 'cofre_senhas' AS entidade, created_at FROM implantacao_cofre_senhas_auditoria
+                SELECT CONVERT('cofre_senhas' USING utf8mb4) COLLATE utf8mb4_unicode_ci AS entidade, created_at FROM implantacao_cofre_senhas_auditoria
+                UNION ALL
+                SELECT CONVERT(entity_type USING utf8mb4) COLLATE utf8mb4_unicode_ci AS entidade, created_at FROM wiki_audit_logs
             ) eventos
-            WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+            WHERE created_at >= DATE_SUB(NOW(), INTERVAL %s DAY)
             ORDER BY entidade ASC
-            """
+            """, (retencao,)
+        )
+
+    @classmethod
+    def configuracao_retencao_auditoria(cls):
+        return cls.fetch_one("SELECT * FROM config_auditoria_retencao WHERE id=1") or {
+            "retencao_dias": 30, "destino": "LOCAL", "endpoint_externo": "", "protocolo_externo": "GELF_HTTP"
+        }
+
+    @classmethod
+    def salvar_retencao_auditoria(cls, dias, destino, endpoint, protocolo, usuario):
+        return cls.execute(
+            """INSERT INTO config_auditoria_retencao
+               (id,retencao_dias,destino,endpoint_externo,protocolo_externo,updated_by)
+               VALUES (1,%s,%s,%s,%s,%s)
+               ON DUPLICATE KEY UPDATE retencao_dias=VALUES(retencao_dias),destino=VALUES(destino),
+               endpoint_externo=VALUES(endpoint_externo),protocolo_externo=VALUES(protocolo_externo),updated_by=VALUES(updated_by)""",
+            (dias, destino, endpoint, protocolo, usuario),
         )
     @classmethod
     def listar_integracoes_identidade(cls):

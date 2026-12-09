@@ -1,0 +1,28 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">
+    {% include "components/page_header.html" %}
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <section class="card border-0 shadow-sm mb-3"><div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Como funciona</h2></div><div class="card-body">
+                <p class="mb-3">{{ departamento.descricao or 'Não há uma descrição cadastrada para este departamento.' }}</p>
+                <h3 class="h6 fw-semibold">Objetivo</h3><p class="text-muted mb-0">{{ departamento.objetivo or 'Não há um objetivo cadastrado.' }}</p>
+            </div></section>
+            <section class="card border-0 shadow-sm"><div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Integrantes</h2></div><div class="list-group list-group-flush">
+                {% for membro in membros %}<div class="list-group-item d-flex justify-content-between align-items-center"><span><i class="bi bi-person me-2 text-primary"></i>{{ membro.nome }}</span><span class="badge text-bg-light border">{{ membro.papel|replace('_',' ')|title }}</span></div>{% else %}<div class="list-group-item text-muted">Nenhum integrante ativo cadastrado.</div>{% endfor %}
+            </div></section>
+        </div>
+        <aside class="col-lg-4">
+            <section class="card border-0 shadow-sm mb-3"><div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Responsabilidade</h2></div><div class="card-body">
+                <div class="mb-3"><div class="small text-muted">Responde ao gestor</div><strong>{{ departamento.gestor_nome or 'Gestor não definido' }}</strong></div>
+                <div><div class="small text-muted">Substituto do gestor</div><strong>{{ departamento.substituto_nome or 'Substituto não definido' }}</strong></div>
+            </div></section>
+            <section class="card border-0 shadow-sm"><div class="card-header bg-white"><h2 class="h6 fw-bold mb-0">Referências da área</h2></div><div class="card-body">
+                <div class="mb-3"><div class="small text-muted">Canais de comunicação</div><div>{{ departamento.canais or 'Não informado' }}</div></div>
+                <div class="mb-3"><div class="small text-muted">Ferramentas</div><div>{{ departamento.ferramentas or 'Não informadas' }}</div></div>
+                <div><div class="small text-muted">Indicadores</div><div>{{ departamento.indicadores or 'Não informados' }}</div></div>
+            </div></section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

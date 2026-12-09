@@ -1,4 +1,4 @@
-from flask import abort, flash, has_request_context, redirect, request, session, url_for
+from flask import abort, current_app, flash, has_request_context, redirect, request, session, url_for
 
 from app.core.logging_config import get_logger
 
@@ -8,10 +8,14 @@ PERFIS_COM_EXCLUSAO = frozenset(("ADMIN", "DIRETORIA", "ADMINISTRATIVO_GESTOR"))
 MARCADORES_ENDPOINT_EXCLUSAO = ("excluir", "desativar", "inativar", "remover")
 ENDPOINTS_EXCLUSAO_COM_EDICAO = frozenset((
     "implantacao.excluir_anexo_senha_cofre",
+    "wiki.excluir_departamento",
+    "wiki.excluir_categoria",
+    "wiki.excluir_responsabilidade",
     "o3central.excluir_terminal_revogado",
     "o3central.excluir_ticket",
     "o3central.excluir_gateway_revogado",
 ))
+ENDPOINTS_INTERACAO_USUARIO = frozenset(("wiki.favorito", "wiki.confirmar_leitura", "wiki.sugerir_alteracao", "wiki.concluir_etapa_trilha", "wiki.atualizar_progresso"))
 
 from app.repositories.auth_repository import AuthRepository
 
@@ -65,6 +69,7 @@ MENU_PERMISSOES = (
     {"grupo": "Infraestrutura", "key": "backup_nas", "label": "Backup NAS"},
     {"grupo": "Relatorios", "key": "relatorios", "label": "Relatorios"},
     {"grupo": "Operacoes", "key": "base_conhecimento", "label": "Base de Conhecimento"},
+    {"grupo": "Destaque", "key": "wiki", "label": "Portal O3Cloud Wiki"},
     {"grupo": "Operacoes", "key": "o3central_dashboard", "label": "O3Central - Dashboard"},
     {"grupo": "Operacoes", "key": "o3central_gateways", "label": "O3Central - Gateways"},
     {"grupo": "Operacoes", "key": "o3central_servicos", "label": "O3Central - Servicos"},
@@ -253,6 +258,7 @@ ENDPOINT_PERMISSOES = {
     "infraestrutura.sincronizar_zabbix": "monitoramento_zabbix",
     "infraestrutura.backup_nas": "backup_nas",
     "conhecimentos": "base_conhecimento",
+    "wiki": "wiki",
     "o3central.index": "o3central_dashboard",
     "o3central.novo_gateway": "o3central_gateways",
     "o3central.editar_gateway": "o3central_gateways",
@@ -565,19 +571,29 @@ def permissoes_usuario_atual():
 
 
 def permissoes_niveis_usuario_atual():
+    wiki_habilitada = bool(current_app.config.get("WIKI_ENABLED", False))
     email = _email_sessao()
     if not email:
-        return {menu_key: "EDICAO" for menu_key in TODAS_PERMISSOES}
+        permissoes = {menu_key: "EDICAO" for menu_key in TODAS_PERMISSOES}
+        permissoes.pop("wiki", None)
+        return permissoes
 
     usuario = _buscar_usuario(email)
     if not usuario or usuario.get("status") != "ATIVO":
         return {}
     if usuario.get("perfil_codigo") == "ADMIN":
-        return {menu_key: "EDICAO" for menu_key in TODAS_PERMISSOES}
-    return {
+        permissoes = {menu_key: "EDICAO" for menu_key in TODAS_PERMISSOES}
+        if not wiki_habilitada:
+            permissoes.pop("wiki", None)
+        return permissoes
+    acesso_wiki = wiki_habilitada and bool(int(usuario.get("acesso_wiki") or 0))
+    permissoes = {
         item["menu_key"]: item.get("nivel_acesso") or "LEITURA"
         for item in AuthRepository.listar_menu_keys_usuario(email)
     }
+    if not acesso_wiki:
+        permissoes.pop("wiki", None)
+    return permissoes
 
 
 def notificacoes_pendentes():

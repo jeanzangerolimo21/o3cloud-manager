@@ -1,0 +1,9 @@
+{% if request.endpoint != 'wiki.index' %}
+    {% set page_secondary_button_text = page_secondary_button_text|default('Voltar à Wiki') %}
+    {% set page_secondary_button_icon = page_secondary_button_icon|default('bi-arrow-left') %}
+    {% set page_secondary_button_url = page_secondary_button_url|default(url_for('wiki.index')) %}
+{% endif %}
+{% set page_tertiary_button_text = page_tertiary_button_text|default('Ajuda da Wiki') %}
+{% set page_tertiary_button_icon = page_tertiary_button_icon|default('bi-question-circle') %}
+{% set page_tertiary_button_url = page_tertiary_button_url|default(url_for('wiki.ajuda')) %}
+{% include "components/page_header.html" %}

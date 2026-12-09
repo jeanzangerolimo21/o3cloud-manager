@@ -57,6 +57,9 @@
                     <div class="col-md-3 d-flex align-items-center">
                         <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="possui_agenda" value="1" {% if usuario.possui_agenda %}checked{% endif %}><label class="form-check-label">Possui Agenda</label></div>
                     </div>
+                    <div class="col-md-3 d-flex align-items-center">
+                        <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="acesso_wiki" value="1" {% if usuario.acesso_wiki %}checked{% endif %}><label class="form-check-label">Acesso ao Portal O3Cloud Wiki</label></div>
+                    </div>
                     {% if session.get("usuario_perfil") == "ADMIN" %}
                     <div class="col-md-3 d-flex align-items-center">
                         <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="exigir_2fa" value="1" {% if usuario.exigir_2fa %}checked{% endif %}><label class="form-check-label">Exigir duplo fator</label></div>
