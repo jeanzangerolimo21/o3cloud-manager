@@ -1,0 +1,27 @@
+{% extends "layout/base.html" %}
+{% block content %}
+<div class="container-fluid">
+    {% include "components/page_header.html" %}
+    {% if departamentos_geridos %}<div class="alert alert-info">Seu acesso está limitado aos departamentos que você gerencia: {{ departamentos_geridos|map(attribute='nome')|join(', ') }}.</div>{% endif %}
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive"><table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>Artigo / versão</th><th>Departamento</th><th>Público atribuído</th><th>Confirmaram</th><th>Pendentes</th><th>Atrasadas</th><th></th></tr></thead>
+            <tbody>
+            {% for item in leituras %}
+                <tr>
+                    <td><strong>{{ item.titulo }}</strong><div class="small text-muted">{{ item.codigo }} · v{{ item.numero }}</div></td>
+                    <td>{{ item.departamento or 'Sem departamento' }}</td>
+                    <td>{{ item.total_pessoas }}</td>
+                    <td><span class="badge text-bg-success">{{ item.confirmadas }}</span></td>
+                    <td><span class="badge {% if item.pendentes %}text-bg-warning{% else %}text-bg-light border{% endif %}">{{ item.pendentes }}</span></td>
+                    <td><span class="badge {% if item.atrasadas %}text-bg-danger{% else %}text-bg-light border{% endif %}">{{ item.atrasadas }}</span></td>
+                    <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('wiki.detalhe_acompanhamento_leituras',version_id=item.version_id) }}"><i class="bi bi-eye me-1"></i>Ver pessoas</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-5">Nenhum artigo publicado tem ciência obrigatória atribuída.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+    </div>
+</div>
+{% endblock %}

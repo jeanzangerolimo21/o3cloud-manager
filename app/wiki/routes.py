@@ -13,6 +13,9 @@ wiki_bp = Blueprint("wiki", __name__, url_prefix="/wiki")
 def index():
     busca = (request.args.get("q") or "").strip()[:180]
     leituras_pendentes = WikiRepository.leituras_pendentes_usuario(session.get("usuario_id"))
+    perfil = (session.get("usuario_perfil") or "").upper()
+    departamentos_geridos = WikiRepository.departamentos_geridos_usuario(session.get("usuario_id"))
+    pode_ver_acompanhamento = perfil in {"ADMIN", "DIRETORIA", "ADMINISTRATIVO_GESTOR"} or bool(departamentos_geridos)
     return render_template(
         "wiki/index.html",
         artigos=WikiRepository.artigos_publicados(busca),
@@ -21,6 +24,7 @@ def index():
         resumo=WikiRepository.dashboard_resumo(),
         mais_acessados=WikiRepository.artigos_mais_acessados(),
         leituras_pendentes_total=len(leituras_pendentes),
+        pode_ver_acompanhamento=pode_ver_acompanhamento,
         busca=busca,
         page_title="Portal O3Cloud Wiki",
         page_description="Consulte artigos internos aprovados, encontre conteúdos por departamento e acompanhe suas leituras e trilhas.",
@@ -275,6 +279,41 @@ def minhas_leituras():
                            page_description="Documentos atribuídos a você que precisam ser lidos e ter a ciência confirmada.")
 
 
+@wiki_bp.route("/acompanhamento-leituras")
+def acompanhamento_leituras():
+    perfil = (session.get("usuario_perfil") or "").upper()
+    acesso_global = perfil in {"ADMIN", "DIRETORIA", "ADMINISTRATIVO_GESTOR"}
+    departamentos_geridos = WikiRepository.departamentos_geridos_usuario(session.get("usuario_id"))
+    if not acesso_global and not departamentos_geridos:
+        abort(403)
+    escopo = None if acesso_global else [item["id"] for item in departamentos_geridos]
+    return render_template(
+        "wiki/acompanhamento_leituras.html",
+        leituras=WikiRepository.resumo_leituras_obrigatorias(escopo),
+        departamentos_geridos=[] if acesso_global else departamentos_geridos,
+        page_title="Acompanhamento de leituras", page_icon="bi-journal-check",
+        page_description="Artigos com ciência obrigatória, confirmações, pendências e prazos.",
+    )
+
+
+@wiki_bp.route("/acompanhamento-leituras/<int:version_id>")
+def detalhe_acompanhamento_leituras(version_id):
+    perfil = (session.get("usuario_perfil") or "").upper()
+    acesso_global = perfil in {"ADMIN", "DIRETORIA", "ADMINISTRATIVO_GESTOR"}
+    departamentos_geridos = WikiRepository.departamentos_geridos_usuario(session.get("usuario_id"))
+    if not acesso_global and not departamentos_geridos:
+        abort(403)
+    escopo = None if acesso_global else [item["id"] for item in departamentos_geridos]
+    pessoas = WikiRepository.detalhe_leituras_obrigatorias(version_id, escopo)
+    if not pessoas:
+        abort(404)
+    return render_template(
+        "wiki/acompanhamento_leitura_detalhe.html", pessoas=pessoas, artigo=pessoas[0],
+        page_title=f"Ciência · {pessoas[0]['codigo']}", page_icon="bi-people-check",
+        page_description="Acompanhe o status individual de leitura desta versão publicada.",
+    )
+
+
 @wiki_bp.route("/versoes/<int:version_id>/ciencia", methods=["POST"])
 def confirmar_leitura(version_id):
     try:
@@ -303,11 +342,17 @@ def atribuir_leitura(version_id):
 @wiki_bp.route("/artigos/<int:article_id>/sugerir-alteracao", methods=["POST"])
 def sugerir_alteracao(article_id):
     try:
-        WikiService.sugerir_alteracao(article_id, session.get("usuario_id"), request.form.get("suggestion"))
+        resultado = WikiService.sugerir_alteracao(
+            article_id, session.get("usuario_id"), request.form.get("suggestion"),
+            session.get("usuario_email"), url_for("wiki.visualizar_artigo", article_id=article_id, _external=True),
+        )
     except ValueError as erro:
         flash(str(erro), "danger")
     else:
-        flash("Sugestão enviada à equipe responsável pelo artigo.", "success")
+        if resultado.get("email_enviado"):
+            flash("Sugestão registrada e gestor do departamento avisado por e-mail.", "success")
+        else:
+            flash("Sugestão registrada, mas não foi possível enviar o aviso por e-mail ao gestor. Confira o cadastro do departamento e o serviço de e-mail.", "warning")
     return redirect(url_for("wiki.visualizar_artigo", article_id=article_id))
 
 

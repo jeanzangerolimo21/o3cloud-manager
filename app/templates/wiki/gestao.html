@@ -3,6 +3,7 @@
 <div class="container-fluid">
     {% set page_button_text = 'Novo artigo' %}{% set page_button_icon = 'bi-plus-lg' %}{% set page_button_url = url_for('wiki.novo_artigo') %}
     {% include "components/page_header.html" %}
+    <div class="d-flex justify-content-end mb-3"><a class="btn btn-outline-primary" href="{{ url_for('wiki.acompanhamento_leituras') }}"><i class="bi bi-people-check me-1"></i>Acompanhamento de leituras</a></div>
     <div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table align-middle mb-0"><thead class="table-light"><tr><th>Código</th><th>Artigo / versão</th><th>Departamento</th><th>Status</th><th>Atualizado</th><th>Ações</th></tr></thead><tbody>
     {% for item in artigos %}<tr><td>{{ item.codigo }}</td><td><strong>{{ item.titulo }}</strong><div class="small text-muted">v{{ item.numero }}</div></td><td>{{ item.departamento or '-' }}</td><td><span class="badge text-bg-light border">{{ item.status }}</span></td><td>{{ item.updated_at|datetime_br }}</td><td><div class="d-flex gap-1 flex-wrap">
         {% if item.status == 'DRAFT' or item.status == 'CHANGES_REQUESTED' %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('wiki.editar_versao',version_id=item.version_id) }}" title="Editar rascunho"><i class="bi bi-pencil"></i></a><form method="post" action="{{ url_for('wiki.enviar_revisao',version_id=item.version_id) }}"><button class="btn btn-sm btn-outline-secondary" title="Enviar para revisão"><i class="bi bi-send"></i></button></form>{% endif %}

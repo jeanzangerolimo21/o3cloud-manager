@@ -11,10 +11,12 @@ class WikiRepository(BaseRepository):
                       v.conteudo_texto, v.data_vigencia, v.data_revisao, v.processo_objetivo, v.processo_escopo,
                       v.processo_pre_requisitos, v.processo_entradas, v.processo_etapas, v.processo_responsaveis,
                       v.processo_saidas, v.processo_excecoes, v.processo_escalonamento, v.processo_referencias,
-                      d.nome AS departamento,
+                      d.nome AS departamento, d.gestor_user_id, gestor.nome AS gestor_nome,
+                      gestor.email AS gestor_email,
                       c.nome AS categoria
                FROM wiki_articles a JOIN wiki_article_versions v ON v.id=a.published_version_id
                LEFT JOIN wiki_departments d ON d.id=a.department_id
+               LEFT JOIN auth_usuarios gestor ON gestor.id=d.gestor_user_id
                LEFT JOIN wiki_categories c ON c.id=a.category_id
                WHERE a.id=%s AND a.archived_at IS NULL AND a.classificacao='INTERNO' AND v.status='PUBLISHED'""",
             (artigo_id,),
@@ -370,6 +372,84 @@ class WikiRepository(BaseRepository):
                JOIN wiki_articles a ON a.id=v.article_id
                WHERE ack.user_id=%s AND ack.status='PENDING' AND a.published_version_id=v.id
                  AND a.archived_at IS NULL AND a.classificacao='INTERNO' ORDER BY ack.due_at,v.titulo""", (user_id,)
+        )
+
+    @classmethod
+    def departamentos_geridos_usuario(cls, user_id):
+        return cls.fetch_all(
+            """SELECT id,nome FROM wiki_departments
+               WHERE ativo=1 AND (gestor_user_id=%s OR substituto_user_id=%s)
+               ORDER BY ordem,nome""",
+            (user_id, user_id),
+        )
+
+    @classmethod
+    def resumo_leituras_obrigatorias(cls, department_ids=None):
+        filtros = [
+            "a.archived_at IS NULL", "a.classificacao='INTERNO'", "a.published_version_id=v.id",
+            "v.status='PUBLISHED'", "ack.status IN ('PENDING','ACKNOWLEDGED')",
+        ]
+        params = []
+        joins = ""
+        if department_ids is not None:
+            ids = [int(item) for item in department_ids if str(item).isdigit()]
+            if not ids:
+                return []
+            placeholders = ",".join(["%s"] * len(ids))
+            filtros.append(f"a.department_id IN ({placeholders})")
+            params.extend(ids)
+            joins = "JOIN wiki_department_members membro ON membro.department_id=a.department_id AND membro.user_id=ack.user_id AND membro.ativo=1"
+        return cls.fetch_all(
+            f"""SELECT v.id AS version_id,v.numero,a.id AS article_id,a.codigo,v.titulo,
+                       d.nome AS departamento,COUNT(*) AS total_pessoas,
+                       SUM(ack.status='ACKNOWLEDGED') AS confirmadas,
+                       SUM(ack.status='PENDING') AS pendentes,
+                       SUM(ack.status='PENDING' AND ack.due_at < CURDATE()) AS atrasadas,
+                       MIN(ack.due_at) AS primeiro_prazo,MAX(ack.due_at) AS ultimo_prazo
+                FROM wiki_article_acknowledgments ack
+                JOIN wiki_article_versions v ON v.id=ack.version_id
+                JOIN wiki_articles a ON a.id=v.article_id
+                LEFT JOIN wiki_departments d ON d.id=a.department_id
+                {joins}
+                WHERE {' AND '.join(filtros)}
+                GROUP BY v.id,v.numero,a.id,a.codigo,v.titulo,d.nome
+                ORDER BY MAX(ack.assigned_at) DESC,v.titulo""",
+            tuple(params),
+        )
+
+    @classmethod
+    def detalhe_leituras_obrigatorias(cls, version_id, department_ids=None):
+        filtros = [
+            "v.id=%s", "a.archived_at IS NULL", "a.classificacao='INTERNO'",
+            "a.published_version_id=v.id", "v.status='PUBLISHED'",
+            "ack.status IN ('PENDING','ACKNOWLEDGED')",
+        ]
+        params = [version_id]
+        joins = ""
+        if department_ids is not None:
+            ids = [int(item) for item in department_ids if str(item).isdigit()]
+            if not ids:
+                return []
+            placeholders = ",".join(["%s"] * len(ids))
+            filtros.append(f"a.department_id IN ({placeholders})")
+            params.extend(ids)
+            joins = "JOIN wiki_department_members membro ON membro.department_id=a.department_id AND membro.user_id=ack.user_id AND membro.ativo=1"
+        return cls.fetch_all(
+            f"""SELECT ack.status,ack.assigned_at,ack.due_at,ack.acknowledged_at,
+                       CASE WHEN ack.status='ACKNOWLEDGED' THEN 'ACKNOWLEDGED'
+                            WHEN ack.due_at IS NOT NULL AND ack.due_at < CURDATE() THEN 'OVERDUE'
+                            ELSE 'PENDING' END AS situacao,
+                       u.nome AS usuario_nome,u.email AS usuario_email,a.id AS article_id,
+                       a.codigo,v.titulo,v.numero,d.nome AS departamento
+                FROM wiki_article_acknowledgments ack
+                JOIN wiki_article_versions v ON v.id=ack.version_id
+                JOIN wiki_articles a ON a.id=v.article_id
+                JOIN auth_usuarios u ON u.id=ack.user_id
+                LEFT JOIN wiki_departments d ON d.id=a.department_id
+                {joins}
+                WHERE {' AND '.join(filtros)}
+                ORDER BY CASE ack.status WHEN 'PENDING' THEN 0 ELSE 1 END,ack.due_at,u.nome""",
+            tuple(params),
         )
 
     @classmethod

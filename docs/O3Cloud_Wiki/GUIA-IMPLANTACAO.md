@@ -1,15 +1,17 @@
-# Implantação da Portal O3Cloud Wiki
+# Implantação do Portal O3Cloud Wiki
 
-## Conteúdo da release 1.2.19
+## Conteúdo das releases 1.2.19 e 1.2.20
 
-A release inclui a primeira versão funcional da Wiki: painel de busca e navegação, departamentos, categorias, artigos e versões, revisão e publicação, anexos privados, favoritos, confirmações de leitura, trilhas de onboarding, Matriz RACI, sugestões e auditoria.
+A release 1.2.19 inclui a primeira versão funcional da Wiki: painel de busca e navegação, departamentos, categorias, artigos e versões, revisão e publicação, anexos privados, favoritos, confirmações de leitura, trilhas de onboarding, Matriz RACI, sugestões e auditoria.
+
+A release 1.2.20 acrescenta acompanhamento de ciência obrigatória e aviso por e-mail ao gestor quando alguém sugere alteração em artigo. O acompanhamento é global para Administradores, Diretoria e Administrativo Gestor; gestores e substitutos veem somente suas áreas. A tela mostra os artigos e versões vigentes, totais de confirmação, pendência e atraso, além das datas e do status de cada colaborador. O relatório não concede acesso ao conteúdo do artigo: a leitura do conteúdo continua sujeita às permissões da Wiki.
 
 O Assistente O3Cloud com IA/RAG não está incluído. A integração foi adiada até a escolha de uma solução que mantenha os dados dentro da infraestrutura O3Cloud.
 
 ## Ativação
 
 1. Faça o backup do banco de dados conforme o procedimento normal de atualização.
-2. Atualize o código para `v1.2.19`. O atualizador aplica a migration `145_wiki_foundation.sql` junto às demais migrations pendentes.
+2. Atualize o código para `v1.2.20`. O atualizador aplica a migration `145_wiki_foundation.sql` junto às demais migrations pendentes se ela ainda estiver pendente.
 3. Configure `WIKI_ENABLED=1` no `.env` e reinicie o serviço para habilitar o módulo.
 4. Em Usuários e Acessos, marque **Acesso ao Portal O3Cloud Wiki** para cada usuário que deve usar a Wiki.
 5. No perfil do usuário, conceda `Portal O3Cloud Wiki` como **Leitura** ou **Leitura e edição**. Administradores têm acesso completo enquanto a Wiki estiver habilitada.

@@ -1,6 +1,8 @@
 import re
 import hashlib
+import html
 import json
+import logging
 import secrets
 import unicodedata
 import os
@@ -13,6 +15,10 @@ from werkzeug.utils import secure_filename
 
 from app.wiki.content import extrair_texto, sanitizar_html
 from app.wiki.repository import WikiRepository
+from app.core.email import EmailService
+
+
+logger = logging.getLogger(__name__)
 
 
 class WikiService:
@@ -409,7 +415,7 @@ class WikiService:
         WikiRepository.registrar_auditoria_wiki(user_id, "CIENCIA_CONFIRMADA", "VERSAO", None, version_id)
 
     @classmethod
-    def sugerir_alteracao(cls, article_id, user_id, suggestion):
+    def sugerir_alteracao(cls, article_id, user_id, suggestion, actor_email=None, article_url=None):
         texto = (suggestion or "").strip()
         if not texto or len(texto) > 4000:
             raise ValueError("A sugestão deve ter de 1 a 4.000 caracteres.")
@@ -418,7 +424,38 @@ class WikiService:
             raise ValueError("Artigo publicado não encontrado.")
         suggestion_id = WikiRepository.criar_sugestao(article_id, user_id, texto)
         WikiRepository.registrar_auditoria_wiki(user_id, "SUGESTAO_CRIADA", "ARTIGO", article_id)
-        return suggestion_id
+        gestor_email = (artigo.get("gestor_email") or "").strip()
+        if not gestor_email:
+            return {"id": suggestion_id, "email_enviado": False, "motivo": "gestor_sem_email"}
+
+        codigo = artigo.get("codigo") or f"#{article_id}"
+        titulo = artigo.get("titulo") or "Artigo da Wiki"
+        departamento = artigo.get("departamento") or "Sem departamento"
+        assunto = f"Sugestão de alteração na O3Cloud Wiki · {codigo}"
+        corpo = (
+            f"Olá {artigo.get('gestor_nome') or 'gestor(a)'},\n\n"
+            f"{actor_email or 'Um colaborador'} sugeriu uma alteração no artigo {codigo} — {titulo}.\n"
+            f"Departamento: {departamento}\n\n"
+            f"Sugestão:\n{texto}\n\n"
+            f"Acesse a Wiki para revisar: {article_url or '/wiki/'}\n"
+        )
+        corpo_html = (
+            f"<p>Olá {html.escape(artigo.get('gestor_nome') or 'gestor(a)')},</p>"
+            f"<p><strong>{html.escape(actor_email or 'Um colaborador')}</strong> sugeriu uma alteração no artigo "
+            f"<strong>{html.escape(codigo)} — {html.escape(titulo)}</strong>.</p>"
+            f"<p>Departamento: {html.escape(departamento)}</p>"
+            f"<p><strong>Sugestão:</strong></p><p>{html.escape(texto).replace(chr(10), '<br>')}</p>"
+            f"<p><a href=\"{html.escape(article_url or '/wiki/', quote=True)}\">Abrir artigo na Wiki</a></p>"
+        )
+        try:
+            resultado_email = EmailService.enviar(assunto, corpo, [gestor_email], corpo_html=corpo_html)
+            if resultado_email.get("enviado"):
+                return {"id": suggestion_id, "email_enviado": True, "destinatario": gestor_email}
+            logger.warning("Aviso de sugestão da Wiki não enviado", extra={"operation": "WIKI_SUGGESTION_EMAIL_FAILED", "recipient": gestor_email, "failure_reason": resultado_email.get("motivo")})
+            return {"id": suggestion_id, "email_enviado": False, "motivo": resultado_email.get("motivo") or "email_nao_enviado"}
+        except Exception as erro:
+            logger.exception("Falha ao avisar gestor sobre sugestão da Wiki", extra={"operation": "WIKI_SUGGESTION_EMAIL_FAILED", "recipient": gestor_email, "exception_type": type(erro).__name__})
+            return {"id": suggestion_id, "email_enviado": False, "motivo": "falha_smtp"}
 
     @classmethod
     def criar_trilha(cls, form, actor_id):

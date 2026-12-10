@@ -43,6 +43,12 @@
         </div>
     </section>
 
+    {% if pode_ver_acompanhamento %}
+    <div class="d-flex justify-content-end mb-4">
+        <a class="btn btn-outline-primary" href="{{ url_for('wiki.acompanhamento_leituras') }}"><i class="bi bi-people-check me-1"></i>Acompanhamento de leituras</a>
+    </div>
+    {% endif %}
+
     {% if pode_editar('wiki') %}
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body py-3 d-flex flex-wrap align-items-center gap-3 gap-lg-4">
